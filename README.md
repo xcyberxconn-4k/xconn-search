@@ -49,3 +49,13 @@ Installs as a normal app from the device app store or an APK, **with no develope
 1. Interactive UI prototype (this repo).
 2. Real Android TV app: satellite channel/EPG search from device data, user-added IPTV subscription, XconnTube search, and platform deep-link cards.
 3. Distribution through the Xconn/Aceconn device app store, updates from this repo.
+
+---
+
+## Android TV prototype APK / نسخة أندرويد تجريبية
+
+- `android/` — Android TV app source (package `com.xconn.search`, Leanback launcher, WebView shell around the prototype UI). Build with `android/build.sh` (aapt2 + javac + d8 + zipalign + apksigner; needs JDK 17, Android build-tools, `android.jar`, and a signing keystore — paths configurable via env vars in the script).
+- Release asset: `XconnSearch-arm.apk` — install via Downloader from the latest release:
+  `https://github.com/xcyberxconn-4k/xconn-search/releases/latest/download/XconnSearch-arm.apk`
+- Prototype with demo data. Installs normally, **no developer options / ADB required**.
+- نموذج أولي ببيانات تجريبية، يثبّت تثبيت عادي من Downloader، **بدون خيارات مطوّر**.

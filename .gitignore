@@ -1,0 +1,5 @@
+android/tools/
+android/build/
+dist/
+*.keystore
+keystore-password.txt
