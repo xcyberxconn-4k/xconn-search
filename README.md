@@ -1,0 +1,51 @@
+# Xconn Search
+
+![واجهة Xconn Search](docs/ui-mockup.webp)
+
+## بالعربي
+
+**Xconn Search** بحث موحّد لأجهزة الاستقبال Android TV من **Xconn** و **Aceconn**: العميل يكتب اسم الفيلم أو المباراة أو القناة مرة وحدة، وتطلع النتائج مرتبة حسب المصدر في صفحة وحدة:
+
+- **قنوات الساتلايت** — بحث في أسماء القنوات ودليل البرامج (الآن/التالي)، وبضغطة يحوّل للقناة.
+- **اشتراك IPTV** — بحث في قنوات وأفلام ومسلسلات اشتراك العميل نفسه، مثل تجربة TiviMate.
+- **XconnTube / يوتيوب** — نتائج فيديو مع شارات الجودة لين 2160p HDR.
+- **منصات البث** — بطاقات «ابحث في التطبيق» (Netflix، Shahid، Disney+ وغيرها) تفتح المنصة على نفس البحث، لأن المنصات ما تعطي مكتبتها لتطبيق خارجي.
+
+### الحالة الحالية
+
+نموذج أولي تفاعلي (`index.html`) ببيانات تجريبية: واجهة تلفزيون عربية RTL، لوحة مفاتيح على الشاشة (عربي/إنجليزي)، تنقّل بالأسهم مثل الريموت، وفلترة لحظية أثناء الكتابة.
+
+### شرط أساسي
+
+يثبّت كتطبيق عادي من متجر الجهاز أو ملف APK، **بدون خيارات مطوّر وبدون ADB** — المصنّع قافل خيارات المطوّر على هالأجهزة، فكل الشغل بصلاحيات تطبيق عادية.
+
+### خطة الطريق
+
+1. نموذج الواجهة التفاعلي (هذا المستودع).
+2. تطبيق Android TV فعلي: بحث في قنوات/دليل الساتلايت من بيانات الجهاز، اشتراك IPTV يضيفه العميل، بحث XconnTube، وبطاقات منصات بروابط عميقة.
+3. توزيع عبر متجر أجهزة Xconn/Aceconn وتحديثات من هذا المستودع.
+
+---
+
+## English
+
+**Xconn Search** is a unified search app for **Xconn** and **Aceconn** Android TV satellite receivers: the user types a movie, match, or channel name once, and results from every source appear grouped on one page:
+
+- **Satellite channels** — search channel names and the EPG (now/next); one press tunes to the channel.
+- **IPTV subscription** — search the user's own subscription channels, movies, and series, TiviMate-style.
+- **XconnTube / YouTube** — video results with quality badges up to 2160p HDR.
+- **Streaming platforms** — "search in app" cards (Netflix, Shahid, Disney+, …) that open the platform on the same search, since platforms don't expose their catalogs to third-party apps.
+
+### Current status
+
+Interactive prototype (`index.html`) with demo data: Arabic RTL TV UI, on-screen keyboard (Arabic/English), remote-style arrow-key navigation, and live filtering as you type.
+
+### Hard constraint
+
+Installs as a normal app from the device app store or an APK, **with no developer options and no ADB** — the manufacturer locks developer options on these devices, so everything uses normal app permissions only.
+
+### Roadmap
+
+1. Interactive UI prototype (this repo).
+2. Real Android TV app: satellite channel/EPG search from device data, user-added IPTV subscription, XconnTube search, and platform deep-link cards.
+3. Distribution through the Xconn/Aceconn device app store, updates from this repo.

@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Xconn Search — البحث الموحّد</title>
+<script id="hatch-space-target">
+  (() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const root = document.documentElement;
+    const target = params.get("hatch_target");
+    if (target === "tv" || target === "charm" || target === "display_glasses") root.dataset.hatchTarget = target;
+    const widget = params.get("hatch_view") === "widget";
+    root.dataset.hatchView = widget ? "widget" : "app";
+    if (widget) {
+      root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+      root.dataset.hatchInstance = params.get("hatch_instance") || "";
+      const sizes = ["small", "medium", "large", "watch", "watch_round"];
+      root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+      const style = document.createElement("style");
+      style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+      document.head.prepend(style);
+    }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070708; --bg2:#0d0d10; --panel:#151518; --panel2:#1c1c20; --line:#2a2a30;
+    --ink:#f7f5ef; --muted:#b8b4a8; --faint:#8a867c;
+    --yellow:#ffc400; --yellow-ink:#1a1400; --red:#e10600;
+    --sat:#38bdf8; --iptv:#a78bfa; --tube:#ff4d42; --plat:#34d399;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(900px 480px at 85% -10%, rgba(255,196,0,.13), transparent 60%),
+      radial-gradient(700px 420px at 0% 0%, rgba(225,6,0,.10), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    color:var(--ink);
+    font-family:"IBM Plex Sans Arabic", system-ui, sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    min-height:100vh;
+  }
+  h1,h2,h3,.brand,.poster-title,.plat-name{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif}
+  button{font:inherit; cursor:pointer; min-height:2.25rem}
+  :focus{outline:none}
+  :focus-visible, .kb-key:focus-visible{
+    outline:3px solid var(--yellow); outline-offset:2px;
+    box-shadow:0 0 0 6px rgba(255,196,0,.22);
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px 56px}
+
+  /* ---------- header ---------- */
+  header.top{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:18px 0 6px;
+  }
+  .brand{font-size:clamp(26px,4vw,38px);font-weight:900;letter-spacing:.5px;line-height:1;direction:ltr}
+  .brand .x{color:#fff}.brand .conn{color:var(--yellow)}
+  .brand .search-word{color:#fff;font-weight:700}
+  .swoosh{display:block;height:6px;margin-top:2px}
+  .brand-sub{color:var(--muted);font-size:14px;margin-top:6px}
+  .top-spacer{flex:1}
+  .clock{text-align:left;direction:ltr}
+  .clock .time{font-family:"Cairo";font-size:26px;font-weight:800;line-height:1}
+  .clock .date{color:var(--faint);font-size:12.5px;margin-top:3px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);
+    color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;
+  }
+  .badge.proto{color:var(--yellow);border-color:rgba(255,196,0,.45);background:rgba(255,196,0,.08)}
+  .badge.nodev{color:#7ee2b8;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+  .head-badges{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* ---------- hero search ---------- */
+  .hero{padding:22px 0 4px;text-align:center}
+  .hero h1{font-size:clamp(28px,5.2vw,52px);font-weight:900;margin:0;line-height:1.25}
+  .hero h1 .hl{color:var(--yellow)}
+  .hero p{color:var(--muted);font-size:clamp(15px,2.2vw,19px);margin:10px auto 0;max-width:760px;line-height:1.8}
+  .sources-line{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .src-pill{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px;
+  }
+  .dot{width:9px;height:9px;border-radius:50%}
+  .dot.sat{background:var(--sat)} .dot.iptv{background:var(--iptv)}
+  .dot.tube{background:var(--tube)} .dot.plat{background:var(--plat)}
+
+  .search-shell{max-width:920px;margin:26px auto 0}
+  .search-box{
+    display:flex;align-items:center;gap:10px;
+    background:#101013;border:2px solid var(--line);border-radius:22px;
+    padding:8px 10px 8px 18px;transition:border-color .15s, box-shadow .15s;
+  }
+  .search-box:focus-within{border-color:var(--yellow);box-shadow:0 0 0 6px rgba(255,196,0,.18),0 18px 50px rgba(0,0,0,.5)}
+  .search-box svg{flex:none;color:var(--yellow)}
+  #q{
+    flex:1;min-width:0;background:transparent;border:0;color:var(--ink);
+    font:inherit;font-size:clamp(20px,3.4vw,30px);font-weight:700;padding:12px 2px;
+  }
+  #q::placeholder{color:#6d6a61;font-weight:600}
+  .icon-btn{
+    flex:none;width:52px;height:52px;border-radius:16px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);display:grid;place-items:center;
+  }
+  .icon-btn:hover{border-color:var(--yellow);color:var(--yellow)}
+  .icon-btn[hidden]{display:none}
+  .search-hint{color:var(--faint);font-size:13px;margin-top:10px;text-align:center}
+  .search-hint b{color:var(--muted)}
+  kbd{
+    background:var(--panel2);border:1px solid var(--line);border-bottom-width:3px;
+    border-radius:6px;padding:0 7px;font-family:inherit;font-size:12px;color:var(--ink);
+  }
+
+  .chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px;align-items:center}
+  .chips .lbl{color:var(--faint);font-size:14px;font-weight:600}
+  .chip{
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:999px;padding:9px 18px;font-size:16px;font-weight:700;min-height:44px;
+  }
+  .chip:hover{border-color:var(--yellow);color:var(--yellow)}
+  .chip.active{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+
+  /* ---------- on-screen keyboard ---------- */
+  .keyboard{
+    max-width:920px;margin:18px auto 0;background:rgba(21,21,24,.85);
+    border:1px solid var(--line);border-radius:var(--radius);padding:14px;
+  }
+  .keyboard[hidden]{display:none}
+  .kb-row{display:flex;gap:7px;justify-content:center;margin-bottom:7px}
+  .kb-row:last-child{margin-bottom:0}
+  .kb-key{
+    flex:1;max-width:72px;height:52px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:19px;font-weight:700;
+  }
+  .kb-key:hover,.kb-key:focus-visible{background:var(--yellow);color:var(--yellow-ink)}
+  .kb-key.wide{flex:2.4;max-width:260px;font-size:15px}
+  .kb-key.kb-act{font-size:15px;color:var(--yellow);flex:1.7;max-width:150px;white-space:nowrap}
+  .kb-key.kb-act:hover,.kb-key.kb-act:focus-visible{color:var(--yellow-ink)}
+
+  /* ---------- filter tabs ---------- */
+  .tabs{
+    display:flex;gap:9px;flex-wrap:wrap;margin:34px 0 6px;
+    position:sticky;top:0;z-index:20;padding:12px 0;
+    background:linear-gradient(180deg,rgba(7,7,8,.96) 75%,transparent);
+  }
+  .tab{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:999px;padding:10px 18px;font-size:16px;font-weight:800;min-height:46px;
+  }
+  .tab .count{
+    background:rgba(255,255,255,.09);border-radius:999px;padding:1px 9px;
+    font-size:13px;font-weight:700;color:var(--ink);
+  }
+  .tab[aria-selected="true"]{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+  .tab[aria-selected="true"] .count{background:rgba(0,0,0,.18);color:var(--yellow-ink)}
+  .summary{color:var(--muted);font-size:15.5px;margin:8px 2px 0}
+  .summary b{color:var(--ink)}
+  .summary .qword{color:var(--yellow);font-weight:800}
+
+  /* ---------- result groups ---------- */
+  .group{margin-top:34px}
+  .group-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .group-ico{
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
+    border:1px solid var(--line);background:var(--panel);
+  }
+  .group-head h2{margin:0;font-size:clamp(21px,3vw,27px);font-weight:900}
+  .group-head .desc{color:var(--faint);font-size:14px;width:100%;margin-top:-6px}
+  @media(min-width:720px){.group-head .desc{width:auto;margin-top:0}}
+  .group-head .gcount{margin-inline-start:auto;color:var(--faint);font-size:14px;font-weight:700}
+
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
+  .grid.sat-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .grid.plat-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;text-align:right;width:100%;
+    color:var(--ink);padding:0;transition:transform .12s,border-color .12s;
+  }
+  .card:hover{border-color:#45454e}
+  .card:focus-visible{transform:scale(1.02);border-color:var(--yellow)}
+  .poster{
+    position:relative;aspect-ratio:16/8.2;display:flex;align-items:flex-end;
+    padding:14px;overflow:hidden;
+    background:
+      radial-gradient(420px 200px at 90% -20%, hsl(var(--h) 85% 55% / .55), transparent 65%),
+      linear-gradient(135deg, hsl(var(--h) 60% 20%), hsl(calc(var(--h) + 40) 65% 10%));
+  }
+  .poster::after{
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.035) 26px 27px);
+  }
+  .poster-title{
+    position:relative;z-index:1;font-size:23px;font-weight:900;line-height:1.35;
+    text-shadow:0 2px 14px rgba(0,0,0,.6);max-width:92%;
+  }
+  .poster .play-ring{
+    position:absolute;z-index:1;inset-inline-end:14px;top:14px;width:42px;height:42px;
+    border-radius:50%;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.55);
+    display:grid;place-items:center;color:#fff;
+  }
+  .card-body{padding:13px 15px 15px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .card-title{font-size:17.5px;font-weight:800;line-height:1.5}
+  .card-meta{color:var(--muted);font-size:14px;line-height:1.7}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+  .b{
+    font-size:12px;font-weight:800;border-radius:7px;padding:3px 9px;letter-spacing:.2px;
+    border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.04);
+  }
+  .b.q{color:var(--yellow);border-color:rgba(255,196,0,.5);background:rgba(255,196,0,.09);direction:ltr}
+  .b.src-sat{color:var(--sat);border-color:rgba(56,189,248,.45)}
+  .b.src-iptv{color:var(--iptv);border-color:rgba(167,139,250,.45)}
+  .b.src-tube{color:var(--tube);border-color:rgba(255,77,66,.45)}
+  .b.src-plat{color:var(--plat);border-color:rgba(52,211,153,.45)}
+  .b.live{color:#fff;background:var(--red);border-color:var(--red)}
+  .action{
+    margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--yellow);color:var(--yellow-ink);font-weight:900;font-size:16px;
+    border-radius:12px;padding:12px;min-height:48px;
+  }
+  .card:hover .action,.card:focus-visible .action{background:#ffd23e}
+
+  /* satellite row card */
+  .sat-card{flex-direction:row;align-items:stretch}
+  .sat-num{
+    flex:none;width:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    background:linear-gradient(160deg,hsl(var(--h) 65% 22%),hsl(var(--h) 70% 11%));
+    border-inline-end:1px solid var(--line);padding:12px 6px;text-align:center;
+  }
+  .sat-num .num{font-family:"Cairo";font-size:30px;font-weight:900;line-height:1;direction:ltr}
+  .sat-num .sat-name{font-size:11.5px;color:var(--muted);font-weight:700}
+  .sat-main{flex:1;padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .epg{font-size:14.5px;line-height:1.75;color:var(--muted)}
+  .epg b{color:var(--ink)}
+  .epg .now-tag{color:var(--red);font-weight:900}
+  .epg-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:3px 0}
+  .epg-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--yellow));border-radius:99px}
+  .sat-card .action{margin-top:auto}
+
+  /* platform card */
+  .plat-card{flex-direction:row;align-items:center;gap:15px;padding:18px}
+  .plat-logo{
+    flex:none;width:74px;height:74px;border-radius:18px;display:grid;place-items:center;
+    font-family:"Cairo";font-weight:900;font-size:16.5px;color:#fff;text-align:center;line-height:1.15;
+    background:var(--brand,#333);padding:6px;
+  }
+  .plat-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .plat-name{font-size:20px;font-weight:900}
+  .plat-query{color:var(--muted);font-size:14.5px;line-height:1.7}
+  .plat-query b{color:var(--yellow)}
+  .plat-card .action{margin-top:8px}
+
+  .empty{
+    border:1.5px dashed var(--line);border-radius:var(--radius);padding:30px 22px;
+    text-align:center;color:var(--muted);margin-top:26px;line-height:1.9;font-size:16px;
+  }
+  .empty b{color:var(--ink);font-size:19px;display:block;margin-bottom:4px}
+
+  /* ---------- how it works ---------- */
+  .how{margin-top:56px;border-top:1px solid var(--line);padding-top:34px}
+  .how h2{font-size:clamp(23px,3.4vw,32px);font-weight:900;margin:0 0 6px}
+  .how .sub{color:var(--muted);line-height:1.9;margin:0 0 20px;max-width:820px}
+  .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .step .n{
+    width:40px;height:40px;border-radius:12px;background:var(--yellow);color:var(--yellow-ink);
+    font-family:"Cairo";font-weight:900;font-size:20px;display:grid;place-items:center;margin-bottom:12px;
+  }
+  .step h3{margin:0 0 7px;font-size:19px;font-weight:900}
+  .step p{margin:0;color:var(--muted);line-height:1.9;font-size:15px}
+  .install-note{
+    margin-top:16px;border:1px solid rgba(52,211,153,.5);background:rgba(52,211,153,.07);
+    border-radius:var(--radius);padding:18px 20px;display:flex;gap:14px;align-items:flex-start;
+  }
+  .install-note svg{flex:none;color:#7ee2b8;margin-top:3px}
+  .install-note h3{margin:0 0 5px;font-size:18px;font-weight:900;color:#a7f3d0}
+  .install-note p{margin:0;color:var(--muted);line-height:1.95;font-size:15px}
+  .install-note b{color:var(--ink)}
+  footer{margin-top:40px;color:var(--faint);font-size:13.5px;text-align:center;line-height:1.9}
+
+  /* ---------- player overlay ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.86);
+    display:grid;place-items:center;padding:18px;
+    padding-bottom:max(18px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .overlay[hidden]{display:none}
+  .player{
+    width:min(860px,100%);background:#101013;border:1px solid var(--line);
+    border-radius:22px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.7);
+  }
+  .screen{
+    aspect-ratio:16/8.4;position:relative;display:grid;place-items:center;text-align:center;padding:24px;
+    background:
+      radial-gradient(560px 260px at 85% -10%, hsl(var(--h,45) 85% 55% / .5), transparent 65%),
+      linear-gradient(140deg,hsl(var(--h,45) 55% 18%),#0a0a0c 75%);
+  }
+  .screen .big-play{
+    width:84px;height:84px;border-radius:50%;background:var(--yellow);color:var(--yellow-ink);
+    display:grid;place-items:center;margin:0 auto 14px;
+    box-shadow:0 0 0 12px rgba(255,196,0,.18);
+  }
+  .screen h3{margin:0;font-size:clamp(22px,4vw,34px);font-weight:900;line-height:1.4}
+  .screen p{margin:8px 0 0;color:var(--muted);font-size:16px;line-height:1.8}
+  .progress{height:7px;background:rgba(255,255,255,.12)}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow))}
+  .overlay.playing .progress i{animation:play 14s linear forwards}
+  @keyframes play{from{width:2%}to{width:96%}}
+  @media(prefers-reduced-motion:reduce){.overlay.playing .progress i{animation:none;width:35%}}
+  .player-bar{display:flex;gap:10px;align-items:center;padding:15px 18px;flex-wrap:wrap}
+  .player-bar .note{color:var(--faint);font-size:13.5px;flex:1;min-width:180px;line-height:1.7}
+  .btn{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:13px;padding:12px 22px;font-weight:900;font-size:16px;min-height:50px;
+  }
+  .btn.primary{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+
+  /* ---------- mobile ---------- */
+  @media(max-width:640px){
+    .wrap{padding:0 14px 48px}
+    .clock{display:none}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px}
+    .grid.sat-grid,.grid.plat-grid{grid-template-columns:1fr}
+    .poster-title{font-size:18px}
+    .card-title{font-size:15.5px}
+    .kb-key{height:48px;font-size:17px}
+    .icon-btn{width:48px;height:48px}
+    .search-box{padding-inline-start:12px}
+    .tabs{top:0}
+    .tab{font-size:15px;padding:9px 14px}
+  }
+
+  /* ---------- TV target: 960x540, no page scroll, 5% overscan ---------- */
+  html[data-hatch-target="tv"] body{overflow:hidden;height:100vh;padding-bottom:0}
+  html[data-hatch-target="tv"] .wrap{
+    max-width:none;padding:27px 48px;height:100vh;display:grid;
+    grid-template-columns:492px 1fr;grid-template-rows:auto auto 1fr;column-gap:22px;
+  }
+  html[data-hatch-target="tv"] header.top{padding:0;grid-column:1/-1}
+  html[data-hatch-target="tv"] .hero{grid-column:1;grid-row:2/span 2;text-align:right}
+  html[data-hatch-target="tv"] .tabs{grid-column:2;grid-row:2}
+  html[data-hatch-target="tv"] #results{grid-column:2;grid-row:3}
+  html[data-hatch-target="tv"] .brand{font-size:25px}
+  html[data-hatch-target="tv"] .brand-sub,html[data-hatch-target="tv"] .clock .date{display:none}
+  html[data-hatch-target="tv"] .clock .time{font-size:21px}
+  html[data-hatch-target="tv"] .hero{padding-top:12px}
+  html[data-hatch-target="tv"] .hero h1,html[data-hatch-target="tv"] .hero p,
+  html[data-hatch-target="tv"] .sources-line,html[data-hatch-target="tv"] .search-hint,
+  html[data-hatch-target="tv"] .summary,
+  html[data-hatch-target="tv"] .how,html[data-hatch-target="tv"] footer,
+  html[data-hatch-target="tv"] .head-badges{display:none}
+  html[data-hatch-target="tv"] .search-shell{margin-top:0;width:100%;max-width:none}
+  html[data-hatch-target="tv"] .search-box{padding:5px 8px 5px 14px}
+  html[data-hatch-target="tv"] #q{font-size:24px;padding:7px 2px}
+  html[data-hatch-target="tv"] .icon-btn{width:46px;height:46px}
+  html[data-hatch-target="tv"] .chips{margin-top:12px;justify-content:flex-start}
+  html[data-hatch-target="tv"] .chip{min-height:38px;padding:6px 14px;font-size:15px}
+  html[data-hatch-target="tv"] .keyboard{margin-top:12px;padding:9px;max-width:none}
+  html[data-hatch-target="tv"] .kb-row{gap:5px;margin-bottom:5px}
+  html[data-hatch-target="tv"] .kb-key{height:43px;font-size:17px;max-width:none}
+  html[data-hatch-target="tv"] .kb-key.wide{max-width:none}
+  html[data-hatch-target="tv"] .tabs{margin:12px 0 0;padding:0;position:static;background:none;gap:7px}
+  html[data-hatch-target="tv"] .tab{min-height:38px;padding:6px 11px;font-size:14px;gap:6px}
+  html[data-hatch-target="tv"] .tab .count{padding:0 7px;font-size:12px}
+  html[data-hatch-target="tv"] .group-head{margin-bottom:10px}
+  html[data-hatch-target="tv"] .group-ico{width:38px;height:38px;border-radius:11px}
+  html[data-hatch-target="tv"] .group-head h2{font-size:22px}
+  html[data-hatch-target="tv"] .sat-main{padding:11px 13px 12px;gap:5px}
+  html[data-hatch-target="tv"] .card-title{font-size:16.5px}
+  html[data-hatch-target="tv"] .epg{font-size:13.5px;line-height:1.65}
+  html[data-hatch-target="tv"] .action{padding:9px;min-height:42px;font-size:15px;margin-top:7px}
+  html[data-hatch-target="tv"] #results{overflow-y:auto;min-height:0;padding-bottom:12px;scrollbar-width:none}
+  html[data-hatch-target="tv"] #results::-webkit-scrollbar{display:none}
+  html[data-hatch-target="tv"] .group{margin-top:16px}
+  html[data-hatch-target="tv"] .group:first-child{margin-top:12px}
+  html[data-hatch-target="tv"] .group-head .desc{display:none}
+  html[data-hatch-target="tv"] .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+  html[data-hatch-target="tv"] .grid.sat-grid{grid-template-columns:1fr}
+  html[data-hatch-target="tv"] .grid.plat-grid{grid-template-columns:1fr}
+  html[data-hatch-target="tv"] .sat-num{width:66px}
+  html[data-hatch-target="tv"] .sat-num .num{font-size:25px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="brand" dir="ltr"><span class="x">X</span><span class="conn">CONN</span> <span class="search-word">SEARCH</span>
+        <svg class="swoosh" width="230" height="6" viewBox="0 0 230 6" aria-hidden="true"><path d="M2 5 Q 115 -3 228 3" stroke="#e10600" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <div class="brand-sub">البحث الموحّد لأجهزة Xconn / Aceconn</div>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="head-badges">
+      <span class="badge proto">نموذج أولي — بيانات تجريبية</span>
+      <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
+    </div>
+    <div class="clock" aria-hidden="true">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>اكتب الاسم مرة وحدة…<br>ويطلع لك في <span class="hl">كل المصادر</span></h1>
+    <p>قنوات الساتلايت ودليل البرامج، اشتراكات IPTV، XconnTube، ومنصات البث — بحث واحد من الريموت، بدون ما تتنقّل بين التطبيقات.</p>
+    <div class="sources-line" aria-hidden="true">
+      <span class="src-pill"><span class="dot sat"></span>ساتلايت</span>
+      <span class="src-pill"><span class="dot iptv"></span>IPTV</span>
+      <span class="src-pill"><span class="dot tube"></span>XconnTube</span>
+      <span class="src-pill"><span class="dot plat"></span>منصات البث</span>
+    </div>
+
+    <div class="search-shell">
+      <div class="search-box">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search"
+               placeholder="ابحث في كل المصادر…"
+               aria-label="ابحث في كل المصادر" />
+        <button class="icon-btn" id="clearBtn" hidden aria-label="مسح البحث" data-focusable>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+        <button class="icon-btn" id="micBtn" aria-label="بحث صوتي (تجريبي)" data-focusable>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button class="icon-btn" id="kbBtn" aria-label="إظهار أو إخفاء لوحة المفاتيح" aria-expanded="true" data-focusable>
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9.5 14h5"/></svg>
+        </button>
+      </div>
+      <div class="search-hint">تنقّل بالريموت أو الأسهم <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> واختر بـ <kbd>Enter</kbd> — البحث يشتغل بالعربي والإنجليزي</div>
+
+      <div class="chips" id="chips" aria-label="أمثلة جاهزة للتجربة">
+        <span class="lbl">جرّب:</span>
+      </div>
+
+      <div class="keyboard" id="keyboard" aria-label="لوحة مفاتيح على الشاشة"></div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="تصفية حسب المصدر"></nav>
+  <p class="summary" id="summary" aria-live="polite"></p>
+
+  <main id="results"></main>
+
+  <section class="how">
+    <h2>كيف يشتغل على الجهاز؟</h2>
+    <p class="sub">نفس فكرة بحث TiviMate داخل اشتراكات IPTV، لكن أوسع: تطبيق بحث واحد يجمع كل مصادر الجهاز في صفحة نتائج وحدة، وكل نتيجة تفتح مصدرها مباشرة.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>يكتب مرة وحدة</h3>
+        <p>من الريموت أو لوحة المفاتيح على الشاشة أو البحث الصوتي — اسم فيلم، مباراة، قناة، أو برنامج.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>يبحث في كل المصادر</h3>
+        <p>أسماء قنوات الساتلايت ودليل البرامج (الآن / التالي)، قنوات وأفلام ومسلسلات اشتراكات IPTV، ونتائج XconnTube.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>يختار ويشغّل</h3>
+        <p>تحويل فوري للقناة، تشغيل من الاشتراك، فتح المقطع في XconnTube، أو فتح منصة البث على نفس البحث داخل تطبيقها.</p>
+      </div>
+    </div>
+    <div class="install-note">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4.5"/></svg>
+      <div>
+        <h3>يثبّت كتطبيق عادي — بدون خيارات مطوّر وبدون ADB</h3>
+        <p>التطبيق يُوزَّع من <b>متجر تطبيقات الجهاز</b> أو كملف <b>APK</b> عادي، ويشتغل بـ<b>صلاحيات تطبيق عادية</b> فقط. ما يحتاج تفعيل خيارات المطوّر ولا توصيل كمبيوتر، فما يتعارض مع قفل المصنع. ومنصات البث مثل Netflix وShahid ما تتيح مكتبتها لبحث خارجي، فبطاقتها تفتح التطبيق مباشرة على صفحة البحث بنفس الكلمة.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Xconn Search — نموذج أولي للعرض على Hassan وفريق المصنع · النتائج بيانات تجريبية ولا تشغّل محتوى فعليًا بعد</footer>
+</div>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="player">
+    <div class="screen" id="ovScreen">
+      <div>
+        <div class="big-play">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </div>
+        <h3 id="ovTitle"></h3>
+        <p id="ovSub"></p>
+      </div>
+    </div>
+    <div class="progress"><i></i></div>
+    <div class="player-bar">
+      <span class="note" id="ovNote"></span>
+      <button class="btn primary" id="ovClose" data-focusable>رجوع للنتائج</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- demo catalog ---------------- */
+  var SOURCES = {
+    sat:  {label:"ساتلايت",   desc:"تحويل مباشر للقناة + دليل البرامج الآن / التالي", action:"تحويل للقناة"},
+    iptv: {label:"IPTV",      desc:"من اشتراكاتك — قنوات وأفلام ومسلسلات",           action:"تشغيل"},
+    tube: {label:"XconnTube", desc:"نتائج يوتيوب بجودة لين 2160p HDR",              action:"تشغيل في XconnTube"},
+    plat: {label:"منصات البث",desc:"تفتح التطبيق مباشرة على نفس البحث",             action:"فتح في التطبيق"}
+  };
+
+  var CATALOG = [
+    /* --- satellite --- */
+    {src:"sat",title:"SSC 1 HD",num:"101",satName:"عرب سات",quality:"1080p",h:210,
+     now:"الهلال × النصر — دوري روشن السعودي",next:"الاستوديو التحليلي",prog:64,
+     kw:"hilal alhilal nassr football match مباراة كورة كرة قدم رياضة ديربي"},
+    {src:"sat",title:"beIN Sports 1",num:"201",satName:"نايل سات",quality:"1080p",h:275,
+     now:"مباراة دوري أبطال أوروبا",next:"نشرة الأخبار الرياضية",prog:38,
+     kw:"bein football champions league مباراة كورة رياضة أبطال أوروبا"},
+    {src:"sat",title:"MBC 1",num:"105",satName:"نايل سات",quality:"1080p",h:20,
+     now:"مسلسل عربي — الحلقة 12",next:"نشرة أخبار MBC",prog:52,
+     kw:"mbc مسلسل دراما برنامج"},
+    {src:"sat",title:"العربية Al Arabiya",num:"110",satName:"نايل سات",quality:"1080p",h:350,
+     now:"نشرة الأخبار الرئيسية",next:"مقابلة خاصة",prog:71,
+     kw:"alarabiya news أخبار نشرة سياسة"},
+    {src:"sat",title:"الجزيرة Al Jazeera",num:"111",satName:"نايل سات",quality:"1080p",h:45,
+     now:"حصاد اليوم",next:"الاتجاه المعاكس",prog:27,
+     kw:"aljazeera news أخبار نشرة سياسة"},
+    {src:"sat",title:"Rotana Cinema",num:"120",satName:"نايل سات",quality:"1080p",h:320,
+     now:"فيلم عربي كوميدي",next:"فيلم أكشن مصري",prog:45,
+     kw:"rotana film movie فيلم سينما كوميدي"},
+    {src:"sat",title:"MBC Action",num:"106",satName:"نايل سات",quality:"1080p",h:0,
+     now:"فيلم أكشن أجنبي مترجم",next:"مسلسل أجنبي",prog:58,
+     kw:"mbc action film movie فيلم أكشن"},
+    {src:"sat",title:"Spacetoon",num:"130",satName:"نايل سات",quality:"720p",h:160,
+     now:"كرتون أطفال مدبلج",next:"أناشيد أطفال",prog:33,
+     kw:"spacetoon kids cartoon أطفال كرتون أناشيد"},
+    {src:"sat",title:"SBC السعودية",num:"102",satName:"عرب سات",quality:"1080p",h:140,
+     now:"برنامج مسائي سعودي",next:"نشرة الأخبار",prog:49,
+     kw:"saudi sbc السعودية أخبار برنامج"},
+    {src:"sat",title:"Dubai One",num:"140",satName:"نايل سات",quality:"1080p",h:190,
+     now:"فيلم أجنبي مترجم",next:"مسلسل أجنبي",prog:62,
+     kw:"dubai one film movie فيلم مسلسل أجنبي"},
+
+    /* --- IPTV subscription --- */
+    {src:"iptv",title:"Dune: Part Two",type:"فيلم",meta:"خيال علمي · 2024 · ساعتان و46 دقيقة",quality:"4K HDR",h:32,
+     kw:"dune film movie فيلم خيال علمي كثيب"},
+    {src:"iptv",title:"Oppenheimer",type:"فيلم",meta:"دراما · 2023 · 3 ساعات",quality:"4K HDR",h:18,
+     kw:"oppenheimer film movie فيلم دراما أوبنهايمر"},
+    {src:"iptv",title:"John Wick: Chapter 4",type:"فيلم",meta:"أكشن · 2023 · ساعتان و49 دقيقة",quality:"1080p",h:255,
+     kw:"john wick action film movie فيلم أكشن جون ويك"},
+    {src:"iptv",title:"ولاد رزق 3",type:"فيلم عربي",meta:"أكشن وكوميديا · 2024 · ساعتان",quality:"1080p",h:95,
+     kw:"film movie فيلم عربي كوميدي أكشن مصري"},
+    {src:"iptv",title:"Inside Out 2 — مدبلج",type:"فيلم أطفال",meta:"أنيميشن عائلي · 2024 · ساعة و37 دقيقة",quality:"4K",h:200,
+     kw:"inside out kids film movie فيلم أطفال كرتون مدبلج"},
+    {src:"iptv",title:"The Last of Us",type:"مسلسل",meta:"دراما · موسمان · حلقات كاملة",quality:"4K HDR",h:120,
+     kw:"last of us series مسلسل دراما"},
+    {src:"iptv",title:"Breaking Bad",type:"مسلسل",meta:"دراما وجريمة · 5 مواسم",quality:"1080p",h:150,
+     kw:"breaking bad series مسلسل دراما بريكنق باد"},
+    {src:"iptv",title:"شباب البومب",type:"مسلسل عربي",meta:"كوميديا سعودية · حلقات كاملة",quality:"1080p",h:48,
+     kw:"series مسلسل كوميدي سعودي شباب البومب"},
+    {src:"iptv",title:"SSC Extra — بث مباشر",type:"قناة IPTV",meta:"مباراة الهلال مباشرة من اشتراكك",quality:"1080p",h:215,live:true,
+     kw:"hilal alhilal football مباراة الهلال كورة مباشر رياضة"},
+    {src:"iptv",title:"كوكب الأرض Planet Earth",type:"وثائقي",meta:"وثائقي طبيعة · حلقات كاملة",quality:"4K HDR",h:175,
+     kw:"planet earth documentary وثائقي طبيعة كوكب"},
+
+    /* --- XconnTube / YouTube --- */
+    {src:"tube",title:"ملخص مباراة الهلال والنصر — الأهداف واللقطات",type:"رياضة",meta:"قناة رياضية · 12:34 · قبل ساعتين",quality:"2160p HDR",h:212,
+     kw:"hilal alhilal nassr highlights football ملخص مباراة أهداف كورة"},
+    {src:"tube",title:"أجمل أهداف الهلال هذا الموسم",type:"رياضة",meta:"تجميعة أهداف · 18:07",quality:"2160p HDR",h:225,
+     kw:"hilal goals football أهداف الهلال كورة"},
+    {src:"tube",title:"مراجعة فيلم Dune: Part Two بدون حرق",type:"سينما",meta:"قناة مراجعات أفلام · 14:52",quality:"2160p",h:35,
+     kw:"dune review film movie مراجعة فيلم سينما"},
+    {src:"tube",title:"آخر أخبار السعودية اليوم",type:"أخبار",meta:"نشرة مصوّرة · 9:41 · اليوم",quality:"1080p",h:145,
+     kw:"saudi news أخبار السعودية نشرة"},
+    {src:"tube",title:"ملخص أخبار الرياضة — دوري روشن",type:"رياضة",meta:"نشرة رياضية · 11:20",quality:"1080p",h:205,
+     kw:"sports news أخبار رياضة دوري روشن كورة"},
+    {src:"tube",title:"كبسة لحم على أصولها خطوة بخطوة",type:"طبخ",meta:"قناة طبخ سعودية · 16:03",quality:"2160p",h:28,
+     kw:"kabsa cooking recipe كبسة طبخ وصفة لحم"},
+    {src:"tube",title:"أناشيد أطفال تعليمية — الحروف والأرقام",type:"أطفال",meta:"قناة أطفال · 22:15",quality:"1080p",h:300,
+     kw:"kids songs children أطفال أناشيد تعليمية كرتون"},
+    {src:"tube",title:"شرح إعدادات رسيفر Xconn خطوة بخطوة",type:"تقنية",meta:"قناة تقنية · 13:48",quality:"2160p HDR",h:48,
+     kw:"xconn receiver settings شرح إعدادات رسيفر تقنية"},
+    {src:"tube",title:"أذكار الصباح بصوت هادئ",type:"ديني",meta:"تلاوة وأذكار · 30:00",quality:"1080p",h:165,
+     kw:"athkar quran أذكار الصباح قرآن تلاوة"}
+  ];
+
+  var PLATFORMS = [
+    {name:"Netflix",    ar:"نتفليكس",  color:"#b00610", kw:"netflix نتفليكس فيلم مسلسل"},
+    {name:"Shahid",     ar:"شاهد",     color:"#0e7c86", kw:"shahid شاهد مسلسل عربي فيلم"},
+    {name:"Disney+",    ar:"ديزني بلس",color:"#1b2a6b", kw:"disney ديزني أطفال فيلم"},
+    {name:"Prime Video",ar:"برايم فيديو",color:"#0f4c81",kw:"prime amazon برايم فيلم مسلسل"},
+    {name:"Apple TV+",  ar:"آبل تي في",color:"#2b2b30", kw:"apple tv آبل مسلسل فيلم"},
+    {name:"OSN+",       ar:"أو إس إن", color:"#5b2a86", kw:"osn مسلسل فيلم"}
+  ];
+
+  var PRESETS = ["الهلال","فيلم","أخبار","مسلسل","أطفال","كبسة","Dune","4K"];
+
+  /* ---------------- search ---------------- */
+  function norm(s){
+    return (s||"").toString().toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g,"")
+      .replace(/[إأآا]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+      .replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+      .replace(/\s+/g," ").trim();
+  }
+  function itemText(it){
+    return norm([it.title,it.type,it.meta,it.now,it.next,it.satName,it.quality,
+                 SOURCES[it.src].label,it.kw].join(" "));
+  }
+  CATALOG.forEach(function(it){ it._text = itemText(it); it._title = norm(it.title); });
+
+  function matches(it, tokens){
+    return tokens.every(function(t){ return it._text.indexOf(t) !== -1; });
+  }
+  function score(it, qn, tokens){
+    var s = 0;
+    if(qn && it._title.indexOf(qn) !== -1) s += 10;
+    tokens.forEach(function(t){ if(it._title.indexOf(t) !== -1) s += 4; });
+    if(it.live) s += 2;
+    return s;
+  }
+
+  /* ---------------- state + elements ---------------- */
+  var state = { q:"", filter:"all" };
+  var qInput = document.getElementById("q");
+  var resultsEl = document.getElementById("results");
+  var summaryEl = document.getElementById("summary");
+  var tabsEl = document.getElementById("tabs");
+  var clearBtn = document.getElementById("clearBtn");
+  var overlay = document.getElementById("overlay");
+  var lastFocus = null;
+
+  var ICONS = {
+    sat:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><path d="M4 20a8 8 0 0 1 8-8"/><path d="M4 20 14.5 9.5"/><circle cx="16.5" cy="7.5" r="2.4"/><path d="M19.5 3.5a5 5 0 0 1 1 4M21.5 1.8a8.5 8.5 0 0 1 1.6 6.6"/></svg>',
+    iptv:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="m10 9 5 2.8-5 2.7z" fill="#a78bfa" stroke="none"/><path d="M9 21h6"/></svg>',
+    tube:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff4d42" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="m10.2 9.3 4.8 2.7-4.8 2.7z" fill="#ff4d42" stroke="none"/></svg>',
+    plat:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'
+  };
+  var PLAY = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  var EXT  = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8A1.5 1.5 0 0 1 5.5 6.5H11"/></svg>';
+
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function groupedResults(){
+    var qn = norm(state.q);
+    var tokens = qn ? qn.split(" ") : [];
+    var groups = {sat:[],iptv:[],tube:[],plat:[]};
+    CATALOG.forEach(function(it){
+      if(!tokens.length || matches(it,tokens)) groups[it.src].push(it);
+    });
+    ["sat","iptv","tube"].forEach(function(k){
+      groups[k].sort(function(a,b){ return score(b,qn,tokens)-score(a,qn,tokens); });
+    });
+    /* platforms: deep-link search cards — always available for a query,
+       and shown as launchers when the box is empty */
+    groups.plat = PLATFORMS.slice();
+    return groups;
+  }
+
+  function cardHTML(it){
+    var src = SOURCES[it.src];
+    if(it.src === "sat"){
+      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-h="'+it.h+'" data-sub="قناة '+esc(it.num)+' · '+esc(it.satName)+' · الآن: '+esc(it.now)+'">'
+        + '<span class="sat-num" style="--h:'+it.h+'"><span class="num">'+esc(it.num)+'</span><span class="sat-name">'+esc(it.satName)+'</span></span>'
+        + '<span class="sat-main">'
+        +   '<span class="card-title">'+esc(it.title)+'</span>'
+        +   '<span class="epg"><span class="now-tag">الآن:</span> <b>'+esc(it.now)+'</b></span>'
+        +   '<span class="epg-bar"><i style="width:'+it.prog+'%"></i></span>'
+        +   '<span class="epg">التالي: '+esc(it.next)+'</span>'
+        +   '<span class="badges"><span class="b src-sat">ساتلايت</span><span class="b q">'+esc(it.quality)+'</span></span>'
+        +   '<span class="action">'+PLAY+src.action+'</span>'
+        + '</span></button>';
+    }
+    var shortTitle = it.title.length > 34 ? it.title.slice(0,34)+"…" : it.title;
+    return '<button type="button" class="card" data-focusable data-open="'+esc(it.title)+'" data-src="'+it.src+'" data-h="'+it.h+'" data-sub="'+esc(it.meta||"")+'">'
+      + '<span class="poster" style="--h:'+it.h+'"><span class="poster-title">'+esc(shortTitle)+'</span>'
+      +   '<span class="play-ring">'+PLAY+'</span></span>'
+      + '<span class="card-body">'
+      +   '<span class="card-title">'+esc(it.title)+'</span>'
+      +   '<span class="card-meta">'+esc(it.meta||"")+'</span>'
+      +   '<span class="badges">'
+      +     (it.live ? '<span class="b live">مباشر</span>' : '')
+      +     '<span class="b src-'+it.src+'">'+src.label+'</span>'
+      +     (it.type ? '<span class="b">'+esc(it.type)+'</span>' : '')
+      +     '<span class="b q">'+esc(it.quality)+'</span>'
+      +   '</span>'
+      +   '<span class="action">'+PLAY+src.action+'</span>'
+      + '</span></button>';
+  }
+
+  function platHTML(p){
+    var q = state.q.trim();
+    var line = q
+      ? 'ابحث عن <b>«'+esc(q)+'»</b> داخل '+esc(p.ar)
+      : 'افتح '+esc(p.ar)+' وابحث من داخله';
+    return '<button type="button" class="card plat-card" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
+      + '<span class="plat-logo" style="--brand:'+p.color+'">'+esc(p.name)+'</span>'
+      + '<span class="plat-main">'
+      +   '<span class="plat-name">'+esc(p.name)+' <span style="color:var(--faint);font-size:15px">'+esc(p.ar)+'</span></span>'
+      +   '<span class="plat-query">'+line+'</span>'
+      +   '<span class="badges"><span class="b src-plat">منصة بث</span><span class="b">بحث داخل التطبيق</span></span>'
+      +   '<span class="action">'+EXT+'فتح في التطبيق</span>'
+      + '</span></button>';
+  }
+
+  function render(){
+    var groups = groupedResults();
+    var direct = groups.sat.length + groups.iptv.length + groups.tube.length;
+    var total = direct + groups.plat.length;
+    var q = state.q.trim();
+
+    /* tabs with counts */
+    var tabDefs = [["all","الكل",total],["sat","ساتلايت",groups.sat.length],
+                   ["iptv","IPTV",groups.iptv.length],["tube","XconnTube",groups.tube.length],
+                   ["plat","المنصات",groups.plat.length]];
+    tabsEl.innerHTML = tabDefs.map(function(t){
+      return '<button type="button" class="tab" role="tab" data-focusable data-filter="'+t[0]+'" aria-selected="'+(state.filter===t[0])+'">'
+        + (t[0]!=="all" ? '<span class="dot '+t[0]+'"></span>' : '')
+        + t[1]+'<span class="count">'+t[2]+'</span></button>';
+    }).join("");
+
+    summaryEl.innerHTML = q
+      ? 'نتائج <span class="qword">«'+esc(q)+'»</span> — <b>'+direct+'</b> نتيجة مباشرة من الساتلايت وIPTV وXconnTube، و<b>'+groups.plat.length+'</b> منصات تفتح على نفس البحث'
+      : 'كل محتوى الجهاز في مكان واحد — اكتب أو اختر مثالًا، والنتائج تتفلتر لحظيًا من <b>٤ مصادر</b>';
+
+    var html = "";
+    if(q && direct === 0 && (state.filter==="all" || state.filter==="plat")){
+      html += '<div class="empty"><b>ما لقينا «'+esc(q)+'» مباشرة</b>'
+        + 'مو موجود في قنوات الساتلايت ولا اشتراكات IPTV ولا XconnTube — جرّب تبحث عنه داخل منصات البث تحت، أو غيّر كلمة البحث.</div>';
+    }
+    ["sat","iptv","tube","plat"].forEach(function(k){
+      if(state.filter !== "all" && state.filter !== k) return;
+      var items = groups[k];
+      if(!items.length) return;
+      var src = SOURCES[k];
+      html += '<section class="group" aria-label="'+src.label+'">'
+        + '<div class="group-head"><span class="group-ico">'+ICONS[k]+'</span>'
+        + '<h2>'+src.label+'</h2><span class="desc">'+src.desc+'</span>'
+        + '<span class="gcount">'+items.length+' نتيجة</span></div>'
+        + '<div class="grid '+(k==="sat"?"sat-grid":k==="plat"?"plat-grid":"")+'">'
+        + items.map(function(it){ return k==="plat" ? platHTML(it) : cardHTML(it); }).join("")
+        + '</div></section>';
+    });
+    if(!html){
+      html = '<div class="empty"><b>لا توجد نتائج في هذا المصدر</b>جرّب مصدرًا ثانيًا من الأعلى أو كلمة بحث مختلفة.</div>';
+    }
+    resultsEl.innerHTML = html;
+    clearBtn.hidden = !q;
+    document.querySelectorAll("#chips .chip").forEach(function(c){
+      c.classList.toggle("active", norm(c.dataset.q) === norm(q) && !!q);
+    });
+  }
+
+  /* ---------------- preset chips ---------------- */
+  var chipsEl = document.getElementById("chips");
+  PRESETS.forEach(function(p){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p;
+    b.dataset.q = p; b.setAttribute("data-focusable","");
+    b.addEventListener("click", function(){
+      state.q = (norm(state.q) === norm(p)) ? "" : p;
+      qInput.value = state.q; render();
+    });
+    chipsEl.appendChild(b);
+  });
+
+  /* ---------------- on-screen keyboard ---------------- */
+  var KB = {
+    ar: [["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج","د","ذ"],
+         ["ش","س","ي","ب","ل","ا","ت","ن","م","ك","ط"],
+         ["ئ","ء","ؤ","ر","لا","ى","ة","و","ز","ظ"]],
+    en: [["q","w","e","r","t","y","u","i","o","p"],
+         ["a","s","d","f","g","h","j","k","l"],
+         ["z","x","c","v","b","n","m"]]
+  };
+  var kbLang = "ar";
+  var kbEl = document.getElementById("keyboard");
+  function renderKeyboard(){
+    var html = KB[kbLang].map(function(row){
+      return '<div class="kb-row">'+row.map(function(k){
+        return '<button type="button" class="kb-key" data-focusable data-key="'+esc(k)+'">'+esc(k)+'</button>';
+      }).join("")+'</div>';
+    }).join("");
+    html += '<div class="kb-row">'
+      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="lang">'+(kbLang==="ar"?"ABC":"عربي")+'</button>'
+      + '<button type="button" class="kb-key wide" data-focusable data-kb="space">مسافة</button>'
+      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="del" aria-label="حذف حرف">⌫ حذف</button>'
+      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="clear">مسح الكل</button>'
+      + '</div>';
+    kbEl.innerHTML = html;
+  }
+  renderKeyboard();
+  kbEl.addEventListener("click", function(e){
+    var btn = e.target.closest("button"); if(!btn) return;
+    if(btn.dataset.key){ state.q += btn.dataset.key; }
+    else if(btn.dataset.kb === "space"){ state.q += " "; }
+    else if(btn.dataset.kb === "del"){ state.q = state.q.slice(0,-1); }
+    else if(btn.dataset.kb === "clear"){ state.q = ""; }
+    else if(btn.dataset.kb === "lang"){
+      kbLang = kbLang === "ar" ? "en" : "ar"; renderKeyboard();
+      var langBtn = kbEl.querySelector('[data-kb="lang"]');
+      if(langBtn) langBtn.focus();
+      return;
+    } else return;
+    qInput.value = state.q; render();
+  });
+  var kbBtn = document.getElementById("kbBtn");
+  function setKeyboard(open){
+    kbEl.hidden = !open;
+    kbBtn.setAttribute("aria-expanded", String(open));
+  }
+  kbBtn.addEventListener("click", function(){ setKeyboard(kbEl.hidden); });
+  if(window.innerWidth < 720) setKeyboard(false);
+
+  /* ---------------- search input ---------------- */
+  qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
+  clearBtn.addEventListener("click", function(){
+    state.q = ""; qInput.value = ""; render(); qInput.focus();
+  });
+  document.getElementById("micBtn").addEventListener("click", function(){
+    /* demo voice search: cycles through sample phrases */
+    var samples = ["الهلال","فيلم أكشن","أخبار السعودية","كبسة"];
+    var i = samples.indexOf(state.q.trim());
+    state.q = samples[(i+1) % samples.length];
+    qInput.value = state.q; render();
+  });
+
+  tabsEl.addEventListener("click", function(e){
+    var t = e.target.closest("[data-filter]"); if(!t) return;
+    state.filter = t.dataset.filter; render();
+    var again = tabsEl.querySelector('[data-filter="'+state.filter+'"]');
+    if(again) again.focus();
+  });
+
+  /* ---------------- simulated player overlay ---------------- */
+  var ovTitle = document.getElementById("ovTitle");
+  var ovSub = document.getElementById("ovSub");
+  var ovNote = document.getElementById("ovNote");
+  var ovScreen = document.getElementById("ovScreen");
+  var NOTES = {
+    sat:"في الجهاز الحقيقي: يحوّل الرسيفر للقناة فورًا على نفس التردد.",
+    iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
+    tube:"في الجهاز الحقيقي: يفتح المقطع داخل XconnTube بجودته الكاملة.",
+    plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة."
+  };
+  var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق"};
+  resultsEl.addEventListener("click", function(e){
+    var card = e.target.closest("[data-open]"); if(!card) return;
+    lastFocus = card;
+    ovTitle.textContent = card.dataset.open;
+    ovSub.textContent = VERBS[card.dataset.src] + (card.dataset.sub ? " — " + card.dataset.sub : "");
+    ovNote.textContent = NOTES[card.dataset.src] + " (محاكاة للنموذج الأولي)";
+    ovScreen.style.setProperty("--h", card.dataset.h || 45);
+    overlay.hidden = false;
+    overlay.classList.remove("playing");
+    void overlay.offsetWidth;
+    overlay.classList.add("playing");
+    document.getElementById("ovClose").focus();
+  });
+  function closeOverlay(){
+    overlay.hidden = true;
+    overlay.classList.remove("playing");
+    if(lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+  document.getElementById("ovClose").addEventListener("click", closeOverlay);
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) closeOverlay(); });
+
+  /* ---------------- remote / arrow-key navigation ---------------- */
+  function focusables(){
+    return Array.prototype.slice.call(
+      document.querySelectorAll("[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn")
+    ).filter(function(el){
+      if(el.disabled || el.hidden) return false;
+      var r = el.getBoundingClientRect();
+      if(r.width === 0 || r.height === 0) return false;
+      if(!overlay.hidden && !overlay.contains(el)) return false;
+      return true;
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      if(!overlay.hidden){ closeOverlay(); e.preventDefault(); }
+      else if(state.q){ state.q=""; qInput.value=""; render(); qInput.focus(); }
+      return;
+    }
+    var dirs = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+    var d = dirs[e.key]; if(!d) return;
+    var active = document.activeElement;
+    /* in the text field, left/right move the caret as usual */
+    if(active === qInput && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+    var list = focusables();
+    if(!list.length) return;
+    if(list.indexOf(active) === -1){ qInput.focus(); e.preventDefault(); return; }
+    var r = active.getBoundingClientRect();
+    var cx = r.left + r.width/2, cy = r.top + r.height/2;
+    var best = null, bestScore = Infinity;
+    list.forEach(function(el){
+      if(el === active) return;
+      var b = el.getBoundingClientRect();
+      var dx = (b.left + b.width/2) - cx, dy = (b.top + b.height/2) - cy;
+      var primary = dx*d[0] + dy*d[1];
+      if(primary < 8) return;
+      var perp = Math.abs(dx*d[1] - dy*d[0]);
+      var scoreVal = primary + perp*2.2;
+      if(scoreVal < bestScore){ bestScore = scoreVal; best = el; }
+    });
+    if(best){
+      e.preventDefault();
+      best.focus({preventScroll:true});
+      best.scrollIntoView({block:"nearest", behavior:"smooth"});
+    } else if(d[1] !== 0){
+      e.preventDefault(); /* stay put at the edge, like a TV UI */
+    }
+  });
+
+  /* ---------------- clock ---------------- */
+  function tickClock(){
+    var now = new Date();
+    document.getElementById("clockTime").textContent =
+      now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    document.getElementById("clockDate").textContent =
+      now.toLocaleDateString("ar-SA-u-ca-gregory",{weekday:"long",day:"numeric",month:"long"});
+  }
+  tickClock(); setInterval(tickClock, 30000);
+
+  render();
+  /* start focused on the search box on TV / desktop, not on phones
+     (avoids popping the phone keyboard on open) */
+  if(document.documentElement.dataset.hatchTarget === "tv" || window.innerWidth >= 900){
+    qInput.focus();
+  }
+})();
+</script>
+</body>
+</html>
