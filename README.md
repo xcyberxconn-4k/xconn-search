@@ -27,6 +27,14 @@
 
 
 
+### v0.8.3 — بطاقات وبحث أصغر، صفّان، وحروف أصغر
+
+بطلب حسن: التنقّل بالأسهم كان أصعب شي، فبدل البطاقات الكبيرة فوق وصندوق البحث الكبير صغّرنا كل شي: بطاقتا المباريات فوق صارتا في صف واحد أضغط (ارتفاعها على التلفزيون 96px بدل 146)، وصندوق البحث السفلي صار شريطًا نحيفًا (خط 15px وأزرار أصغر)، وبطاقات النتائج صغرت (160×128 بدل 212×238) مع حروف أصغر داخل كل إطار وحشوة ومسافات أضيق، فصار صفّان من النتائج يظهران معًا على الشاشة وبطاقات أكثر في الصف الواحد — ضغطات أسهم أقل وكل شي قدام عينك. نموذج تركيز v0.8.2 كما هو بالحرف: الأسهم بين البطاقات كاملة بإطار ذهبي وامض، OK يدخّلك البطاقة، والرجوع/Exit يطلّعك منها.
+
+### v0.8.3 — smaller cards and search, two rows, smaller text
+
+Per Hassan, arrow navigation was still the hardest part, so instead of big cards on top and a big search box everything shrank: the two match cards sit in one compact row (96px tall on TV, was 146), the bottom search is a slim bar (15px text, smaller buttons/chips), and result cards are smaller (160×128, was 212×238) with smaller text inside every frame and tighter padding/gaps, so two result rows show together on screen with more cards per row — fewer arrow presses, everything in view. The v0.8.2 card focus model is preserved exactly: arrows move between whole cards with a gold pulsing frame, OK enters a card, Back/Exit leaves it.
+
 ### v0.8.2 — تنقّل بالبطاقات: OK للدخول ورجوع للخروج
 
 بطلب حسن تغيّر نموذج التركيز: الأسهم تتنقّل بين **البطاقات كاملة** (بطاقات المباريات وبطاقات البوسترات) والبطاقة المختارة عليها إطار ذهبي **يومض**، والأزرار داخل البطاقة (القناة الناقلة / زر الفتح) ما توصلها الأسهم مباشرة. ضغطة **OK** تدخّلك داخل البطاقة فتتحرك الأسهم بين عناصرها، وزر **الرجوع/Exit** يطلّعك منها ويرجع التنقّل بين البطاقات للانتقال للبطاقة اللي بعدها. وانحذف سطر اسم المنصة الثاني (العربي تحت الشعار الإنجليزي) نهائيًا، وترويسة بطاقة المباراة صارت سطرًا واحدًا نظيفًا: البطولة والوقت فقط.
