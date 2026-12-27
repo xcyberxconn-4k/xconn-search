@@ -686,6 +686,13 @@ public class MainActivity extends Activity {
         if (setupServer != null) { setupServer.stop(); setupServer = null; }
     }
 
+    /** v0.7.0: remote magnifier/search keys open the system IME search. */
+    static boolean isSearchKey(int code) {
+        return code == KeyEvent.KEYCODE_SEARCH        /* 84 */
+                || code == KeyEvent.KEYCODE_ASSIST      /* 219 */
+                || code == KeyEvent.KEYCODE_VOICE_ASSIST; /* 231 */
+    }
+
     /** Remote keys the page handles itself via window.__xconnKey(code). */
     static boolean isRemoteKey(int code) {
         return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
@@ -703,6 +710,14 @@ public class MainActivity extends Activity {
            reaches JS — forcing mouse mode. While a text field is being
            edited, keys pass through so the system keyboard keeps working.
            Media/volume keys always pass through. */
+        if (webView != null && isSearchKey(event.getKeyCode())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                webView.evaluateJavascript(
+                        "window.__xconnOpenSearch && window.__xconnOpenSearch()",
+                        null);
+            }
+            return true; /* consume DOWN and UP */
+        }
         if (webView != null && !editingText
                 && isRemoteKey(event.getKeyCode())) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {

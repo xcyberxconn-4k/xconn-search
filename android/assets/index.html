@@ -51,7 +51,6 @@
   h1,h2,h3,.brand,.poster-title,.plat-name{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif}
   button{font:inherit; cursor:pointer; min-height:2.25rem}
   :focus{outline:none}
-  :focus-visible, .kb-key:focus-visible{
     outline:3px solid var(--yellow); outline-offset:2px;
     box-shadow:0 0 0 6px rgba(255,196,0,.22);
   }
@@ -81,12 +80,6 @@
   .head-badges{display:flex;gap:8px;flex-wrap:wrap}
 
   /* ---------- hero search ---------- */
-  .hero{padding:22px 0 4px;text-align:center}
-  .hero h1{font-size:clamp(28px,5.2vw,52px);font-weight:900;margin:0;line-height:1.25}
-  .hero h1 .hl{color:var(--yellow)}
-  .hero p{color:var(--muted);font-size:clamp(15px,2.2vw,19px);margin:10px auto 0;max-width:760px;line-height:1.8}
-  .sources-line{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
-  .src-pill{
     display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
     background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px;
   }
@@ -113,38 +106,22 @@
   }
   .icon-btn:hover{border-color:var(--yellow);color:var(--yellow)}
   .icon-btn[hidden]{display:none}
-  .search-hint{color:var(--faint);font-size:13px;margin-top:10px;text-align:center}
-  .search-hint b{color:var(--muted)}
   kbd{
     background:var(--panel2);border:1px solid var(--line);border-bottom-width:3px;
     border-radius:6px;padding:0 7px;font-family:inherit;font-size:12px;color:var(--ink);
   }
 
-  .chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px;align-items:center}
-  .chips .lbl{color:var(--faint);font-size:14px;font-weight:600}
-  .chip{
     border:1px solid var(--line);background:var(--panel);color:var(--ink);
     border-radius:999px;padding:9px 18px;font-size:16px;font-weight:700;min-height:44px;
   }
-  .chip:hover{border-color:var(--yellow);color:var(--yellow)}
-  .chip.active{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
 
   /* ---------- on-screen keyboard ---------- */
-  .keyboard{
     max-width:920px;margin:18px auto 0;background:rgba(21,21,24,.85);
     border:1px solid var(--line);border-radius:var(--radius);padding:14px;
   }
-  .keyboard[hidden]{display:none}
-  .kb-row{display:flex;gap:7px;justify-content:center;margin-bottom:7px}
-  .kb-row:last-child{margin-bottom:0}
-  .kb-key{
     flex:1;max-width:72px;height:52px;border-radius:12px;border:1px solid var(--line);
     background:var(--panel2);color:var(--ink);font-size:19px;font-weight:700;
   }
-  .kb-key:hover,.kb-key:focus-visible{background:var(--yellow);color:var(--yellow-ink)}
-  .kb-key.wide{flex:2.4;max-width:260px;font-size:15px}
-  .kb-key.kb-act{font-size:15px;color:var(--yellow);flex:1.7;max-width:150px;white-space:nowrap}
-  .kb-key.kb-act:hover,.kb-key.kb-act:focus-visible{color:var(--yellow-ink)}
 
   /* ---------- filter tabs ---------- */
   .tabs{
@@ -335,7 +312,6 @@
     .grid.sat-grid,.grid.plat-grid{grid-template-columns:1fr}
     .poster-title{font-size:18px}
     .card-title{font-size:15.5px}
-    .kb-key{height:48px;font-size:17px}
     .icon-btn{width:48px;height:48px}
     .search-box{padding-inline-start:12px}
     .tabs{top:0}
@@ -349,15 +325,11 @@
     grid-template-columns:492px 1fr;grid-template-rows:auto auto 1fr;column-gap:22px;
   }
   html[data-hatch-target="tv"] header.top{padding:0;grid-column:1/-1}
-  html[data-hatch-target="tv"] .hero{grid-column:1;grid-row:2/span 2;text-align:right}
   html[data-hatch-target="tv"] .tabs{grid-column:2;grid-row:2}
   html[data-hatch-target="tv"] #results{grid-column:2;grid-row:3}
   html[data-hatch-target="tv"] .brand{font-size:25px}
   html[data-hatch-target="tv"] .brand-sub,html[data-hatch-target="tv"] .clock .date{display:none}
   html[data-hatch-target="tv"] .clock .time{font-size:21px}
-  html[data-hatch-target="tv"] .hero{padding-top:12px}
-  html[data-hatch-target="tv"] .hero h1,html[data-hatch-target="tv"] .hero p,
-  html[data-hatch-target="tv"] .sources-line,html[data-hatch-target="tv"] .search-hint,
   html[data-hatch-target="tv"] .summary,
   html[data-hatch-target="tv"] .how,html[data-hatch-target="tv"] footer,
   html[data-hatch-target="tv"] .head-badges{display:none}
@@ -365,12 +337,6 @@
   html[data-hatch-target="tv"] .search-box{padding:5px 8px 5px 14px}
   html[data-hatch-target="tv"] #q{font-size:24px;padding:7px 2px}
   html[data-hatch-target="tv"] .icon-btn{width:46px;height:46px}
-  html[data-hatch-target="tv"] .chips{margin-top:12px;justify-content:flex-start}
-  html[data-hatch-target="tv"] .chip{min-height:38px;padding:6px 14px;font-size:15px}
-  html[data-hatch-target="tv"] .keyboard{margin-top:12px;padding:9px;max-width:none}
-  html[data-hatch-target="tv"] .kb-row{gap:5px;margin-bottom:5px}
-  html[data-hatch-target="tv"] .kb-key{height:43px;font-size:17px;max-width:none}
-  html[data-hatch-target="tv"] .kb-key.wide{max-width:none}
   html[data-hatch-target="tv"] .tabs{margin:12px 0 0;padding:0;position:static;background:none;gap:7px}
   html[data-hatch-target="tv"] .tab{min-height:38px;padding:6px 11px;font-size:14px;gap:6px}
   html[data-hatch-target="tv"] .tab .count{padding:0 7px;font-size:12px}
@@ -434,10 +400,6 @@
   .sub-close{float:left;margin-top:-38px}
   html[data-hatch-target="tv"] .sub-panel{position:fixed;z-index:60;top:84px;inset-inline:48px;max-width:none;max-height:calc(100vh - 120px);overflow-y:auto;margin:0;box-shadow:0 24px 80px rgba(0,0,0,.65)}
   html[data-hatch-target="tv"] .sub-panel[hidden]{display:none}
-  html[data-hatch-target="tv"] .hero{padding-top:4px}
-  html[data-hatch-target="tv"] .keyboard{margin-top:8px;padding:7px}
-  html[data-hatch-target="tv"] .kb-key{height:38px}
-  html[data-hatch-target="tv"] .chips{margin-top:8px}
   .sub-panel input{scroll-margin:120px}
   .phone-setup{margin-top:14px;background:#101013;border:2px dashed var(--yellow);border-radius:18px;padding:18px;text-align:center}
 
@@ -545,7 +507,6 @@
   .team-result bdi{unicode-bidi:isolate}
   .today-empty{color:var(--muted);font-weight:700;line-height:1.9;padding:18px;text-align:center}
   /* v0.5.0 remote: focus ring always visible (TV remotes don't trigger :focus-visible reliably) */
-  button:focus, .card:focus, .chip:focus, .tab:focus, .kb-key:focus, .icon-btn:focus,
   .team-opt:focus, .mc-ch:focus, input:focus{
     outline:3px solid var(--yellow);outline-offset:2px;
     box-shadow:0 0 0 6px rgba(255,196,0,.25);border-color:var(--yellow);
@@ -647,26 +608,30 @@
      mode is only the left column -> one narrow card column in the middle,
      keyboard occupying the right half, results truncated. Match cards now
      live in their own full-width row (#matchHome) under the header; below
-     it search+keyboard (right, RTL first column) and tabs+results (left)
-     are separate clear sections that can never overlap. */
+     it tabs+results full width, search bar at the bottom. */
   #matchHome{width:100%;min-width:0}
   #matchHome:empty{display:none}
+  /* v0.7.0 (Hassan): NO on-screen keyboard at all. Home is header,
+     match cards, tabs, results, and one search bar fixed at the bottom.
+     Remote SEARCH button / OK on the box opens the system IME directly. */
+  .search-bar{position:sticky;bottom:12px;z-index:30;margin-top:24px;
+    background:rgba(10,10,13,.92);border-radius:24px;padding:8px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .search-bar .search-shell{margin:0;max-width:none;width:100%}
   html[data-hatch-target="tv"] .wrap{
-    grid-template-columns:minmax(380px,42%) minmax(0,1fr);
-    grid-template-rows:auto auto auto minmax(0,1fr);
-    column-gap:18px;row-gap:8px;padding:16px 32px 14px}
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    row-gap:8px;padding:16px 32px 14px}
   html[data-hatch-target="tv"] header.top{grid-column:1/-1;grid-row:1}
   html[data-hatch-target="tv"] #matchHome{grid-column:1/-1;grid-row:2;min-width:0}
-  html[data-hatch-target="tv"] .hero{grid-column:1;grid-row:3/span 2;min-width:0;overflow:hidden}
-  html[data-hatch-target="tv"] .tabs{grid-column:2;grid-row:3;min-width:0;flex-wrap:nowrap;overflow:hidden}
-  html[data-hatch-target="tv"] #results{grid-column:2;grid-row:4;min-width:0;overflow-y:auto;overflow-x:hidden}
+  html[data-hatch-target="tv"] .tabs{grid-column:1/-1;grid-row:3;min-width:0;flex-wrap:nowrap;overflow:hidden;margin:0}
+  html[data-hatch-target="tv"] #results{grid-column:1/-1;grid-row:4;min-width:0;overflow-y:auto;overflow-x:hidden}
+  html[data-hatch-target="tv"] .search-bar{grid-column:1/-1;grid-row:5;position:static;margin:0;padding:6px}
   html[data-hatch-target="tv"] .match-cards{margin:0}
-  html[data-hatch-target="tv"] .search-shell,html[data-hatch-target="tv"] .keyboard{width:100%;min-width:0}
-  html[data-hatch-target="tv"] .kb-row{width:100%}
-  html[data-hatch-target="tv"] .kb-key{min-width:0}
-  html[data-hatch-target="tv"] .chips{flex-wrap:nowrap;overflow:hidden}
-  html[data-hatch-target="tv"] .chip{white-space:nowrap}
-  html[data-hatch-target="tv"] .grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+  html[data-hatch-target="tv"] .search-shell{width:100%;min-width:0}
+  html[data-hatch-target="tv"] .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  html[data-hatch-target="tv"] .grid.sat-grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+  html[data-hatch-target="tv"] .grid.plat-grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
   html[data-hatch-target="tv"] .card,html[data-hatch-target="tv"] .group{min-width:0;max-width:100%}
   html[data-hatch-target="tv"] .group-head{flex-wrap:nowrap;min-width:0}
   html[data-hatch-target="tv"] .group-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -709,7 +674,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.7.0 — ترتيب رئيسية نظيف: بطاقات المباريات بعرض كامل + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.7.0 — بحث سفلي بكيبورد النظام وبدون لوحة مفاتيح داخلية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -772,43 +737,6 @@
     <div class="upd-status" id="teamStatus" role="status"></div>
   </section>
 
-  <section class="hero">
-    <h1>اكتب الاسم مرة وحدة…<br>ويطلع لك في <span class="hl">كل المصادر</span></h1>
-    <p>قنوات الساتلايت ودليل البرامج، اشتراكات IPTV، XconnTube، ومنصات البث — بحث واحد من الريموت، بدون ما تتنقّل بين التطبيقات.</p>
-    <div class="sources-line" aria-hidden="true">
-      <span class="src-pill"><span class="dot sat"></span>ساتلايت</span>
-      <span class="src-pill"><span class="dot iptv"></span>IPTV</span>
-      <span class="src-pill"><span class="dot tube"></span>XconnTube</span>
-      <span class="src-pill"><span class="dot plat"></span>منصات البث</span>
-    </div>
-
-    <div class="search-shell">
-      <div class="search-box">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-        <input id="q" type="search" autocomplete="off" enterkeyhint="search" readonly inputmode="none"
-               placeholder="ابحث في كل المصادر…"
-               aria-label="ابحث في كل المصادر" />
-        <button class="icon-btn" id="clearBtn" hidden aria-label="مسح البحث" data-focusable>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
-        </button>
-        <button class="icon-btn" id="micBtn" aria-label="بحث صوتي (تجريبي)" data-focusable>
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-        </button>
-        <button class="icon-btn" id="kbBtn" aria-label="إظهار أو إخفاء لوحة المفاتيح" aria-expanded="true" data-focusable>
-          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9.5 14h5"/></svg>
-        </button>
-      </div>
-      <div class="search-hint">تنقّل بالريموت أو الأسهم <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> واختر بـ <kbd>Enter</kbd> — البحث يشتغل بالعربي والإنجليزي</div>
-
-      <div class="chips" id="chips" aria-label="أمثلة جاهزة للتجربة">
-        <span class="lbl">جرّب:</span>
-      </div>
-
-      <div class="keyboard" id="keyboard" aria-label="لوحة مفاتيح على الشاشة"></div>
-    </div>
-  </section>
-
-
   <section class="sub-panel" id="subPanel" aria-label="إضافة اشتراك IPTV">
     <h2>اشتراكات IPTV الخاصة فيك</h2>
     <button type="button" class="btn sub-close" id="subClose" data-focusable>إغلاق ✕</button>
@@ -850,6 +778,24 @@
   <p class="summary" id="summary" aria-live="polite"></p>
 
   <main id="results"></main>
+
+  <section class="search-bar" id="searchBar" aria-label="البحث">
+    <div class="search-shell">
+      <div class="search-box">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search" readonly
+               placeholder="ابحث في كل المصادر"
+               aria-label="ابحث في كل المصادر" />
+        <button class="icon-btn" id="clearBtn" hidden aria-label="مسح البحث" data-focusable>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+        <button class="icon-btn" id="micBtn" aria-label="بحث صوتي (تجريبي)" data-focusable>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
 
   <section class="how">
     <h2>كيف يشتغل على الجهاز؟</h2>
@@ -1279,74 +1225,11 @@
     }
     clearBtn.hidden = !q;
     requestAnimationFrame(function(){ setupMarquees(resultsEl); if(matchHomeEl) setupMarquees(matchHomeEl); });
-    document.querySelectorAll("#chips .chip").forEach(function(c){
-      c.classList.toggle("active", norm(c.dataset.q) === norm(q) && !!q);
-    });
   }
-
-  /* ---------------- preset chips ---------------- */
-  var chipsEl = document.getElementById("chips");
-  PRESETS.forEach(function(p){
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = p;
-    b.dataset.q = p; b.setAttribute("data-focusable","");
-    b.addEventListener("click", function(){
-      state.q = (norm(state.q) === norm(p)) ? "" : p;
-      qInput.value = state.q; render();
-    });
-    chipsEl.appendChild(b);
-  });
-
-  /* ---------------- on-screen keyboard ---------------- */
-  var KB = {
-    ar: [["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج","د","ذ"],
-         ["ش","س","ي","ب","ل","ا","ت","ن","م","ك","ط"],
-         ["ئ","ء","ؤ","ر","لا","ى","ة","و","ز","ظ"]],
-    en: [["q","w","e","r","t","y","u","i","o","p"],
-         ["a","s","d","f","g","h","j","k","l"],
-         ["z","x","c","v","b","n","m"]]
-  };
-  var kbLang = "ar";
-  var kbEl = document.getElementById("keyboard");
-  function renderKeyboard(){
-    var html = KB[kbLang].map(function(row){
-      return '<div class="kb-row">'+row.map(function(k){
-        return '<button type="button" class="kb-key" data-focusable data-key="'+esc(k)+'">'+esc(k)+'</button>';
-      }).join("")+'</div>';
-    }).join("");
-    html += '<div class="kb-row">'
-      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="lang">'+(kbLang==="ar"?"ABC":"عربي")+'</button>'
-      + '<button type="button" class="kb-key wide" data-focusable data-kb="space">مسافة</button>'
-      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="del" aria-label="حذف حرف">⌫ حذف</button>'
-      + '<button type="button" class="kb-key kb-act" data-focusable data-kb="clear">مسح الكل</button>'
-      + '</div>';
-    kbEl.innerHTML = html;
-  }
-  renderKeyboard();
-  kbEl.addEventListener("click", function(e){
-    var btn = e.target.closest("button"); if(!btn) return;
-    if(btn.dataset.key){ state.q += btn.dataset.key; }
-    else if(btn.dataset.kb === "space"){ state.q += " "; }
-    else if(btn.dataset.kb === "del"){ state.q = state.q.slice(0,-1); }
-    else if(btn.dataset.kb === "clear"){ state.q = ""; }
-    else if(btn.dataset.kb === "lang"){
-      kbLang = kbLang === "ar" ? "en" : "ar"; renderKeyboard();
-      var langBtn = kbEl.querySelector('[data-kb="lang"]');
-      if(langBtn) langBtn.focus();
-      return;
-    } else return;
-    qInput.value = state.q; render();
-  });
-  var kbBtn = document.getElementById("kbBtn");
-  function setKeyboard(open){
-    kbEl.hidden = !open;
-    kbBtn.setAttribute("aria-expanded", String(open));
-  }
-  kbBtn.addEventListener("click", function(){ setKeyboard(kbEl.hidden); });
-  if(window.innerWidth < 720) setKeyboard(false);
 
   /* ---------------- search input ---------------- */
   qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
+  qInput.addEventListener("click", function(){ openSearch(); });
   clearBtn.addEventListener("click", function(){
     state.q = ""; qInput.value = ""; render(); qInput.focus();
   });
@@ -1477,7 +1360,7 @@
   if(window.MutationObserver){
     /* narrow targets: clock/countdown text elsewhere must not bust cache */
     var navObs = new MutationObserver(invalidateNavCache);
-    [resultsEl, tabsEl, chipsEl, kbEl, document.getElementById("matchHome"),
+    [resultsEl, tabsEl, document.getElementById("matchHome"),
      document.getElementById("todayPanel"),
      document.getElementById("teamPanel"),
      document.getElementById("subPanel"),
@@ -1505,8 +1388,7 @@
       document.documentElement.clientWidth + "x" +
       document.documentElement.clientHeight + "|" +
       (banner && !banner.hidden ? "b1" : "b0") +
-      (clearBtn.hidden ? "c0" : "c1") +
-      (kbEl.hidden ? "k0" : "k1");
+      (clearBtn.hidden ? "c0" : "c1");
     /* v0.7.0 focus trap: never reuse a cache whose items are stale or
        outside the open panel (that let focus jump/wrap to header buttons
        while scrolling the team picker). Panel rects are recomputed fresh
@@ -1516,7 +1398,7 @@
       return navCache.items;
     var items = [];
     Array.prototype.forEach.call(document.querySelectorAll(
-      "[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button, .today-panel button"
+      "[data-focusable], #q, .tab, .card, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button, .today-panel button"
     ), function(el){
       if(el.disabled || el.hidden) return;
       if(el.closest && el.closest("[hidden]")) return;
@@ -1599,11 +1481,7 @@
   function handleRemoteKey(key){
     if(key === "Enter"){
       var act = document.activeElement;
-      if(act === qInput){
-        var target = kbEl.querySelector(".kb-key") || resultsEl.querySelector(".mc-ch, .card");
-        if(target) target.focus();
-        return true;
-      }
+      if(act === qInput){ openSearch(); return true; }
       if(act && isFormField(act)){ if(act.readOnly) startEditing(act); else advanceField(act); return true; }
       var enterPanel = openPanelEl();
       if(enterPanel && act && !enterPanel.contains(act)){
@@ -1674,7 +1552,7 @@
      editable + shows IME; IME Next (Tab/Enter) moves to the next field
      keeping the keyboard; Done/Back hides it and restores readonly.
      Native is told via setEditing so DPAD/ENTER go to the IME while typing. */
-  var FORM_FIELD_IDS = ["subName","subServer","subUser","subPass","subM3u","teamCustom"];
+  var FORM_FIELD_IDS = ["q","subName","subServer","subUser","subPass","subM3u","teamCustom"];
   var editingField = null;
   function isFormField(el){
     return !!(el && el.tagName === "INPUT" && FORM_FIELD_IDS.indexOf(el.id) >= 0);
@@ -1702,7 +1580,8 @@
     if(document.activeElement !== field) field.focus();
     syncEditing();
     nativeKeyboard(true);
-    setTimeout(function(){ try{ field.scrollIntoView({block:"center",behavior:"auto"}); }catch(e){} }, 60);
+    if(field.id !== "q")
+      setTimeout(function(){ try{ field.scrollIntoView({block:"center",behavior:"auto"}); }catch(e){} }, 60);
   }
   function stopEditing(keepFocus){
     if(!editingField) return;
@@ -1712,10 +1591,28 @@
     nativeKeyboard(false);
     if(keepFocus && document.activeElement !== f) f.focus();
   }
+  /* v0.7.0: remote SEARCH button (KEYCODE_SEARCH/ASSIST/VOICE_ASSIST via
+     native) or OK/click on the bottom search box opens the Google/system
+     IME directly. Typing updates results live (input event); Done/Back
+     hides the IME and restores readonly. */
+  function openSearch(){
+    ["todayPanel","teamPanel","updPanel"].forEach(function(id){
+      var el = document.getElementById(id); if(el) el.hidden = true;
+    });
+    var sp = document.getElementById("subPanel");
+    if(sp && document.documentElement.dataset.hatchTarget === "tv") sp.hidden = true;
+    invalidateNavCache();
+    qInput.focus();
+    startEditing(qInput);
+    try{ qInput.setSelectionRange(qInput.value.length, qInput.value.length); }catch(e){}
+  }
+  window.openSearch = openSearch;
+  window.__xconnOpenSearch = function(){ openSearch(); return true; };
   function advanceField(field){
     var fields = visibleFormFields().filter(function(el){
       /* teamCustom is its own single-field form; subscription fields chain */
-      return (field.id === "teamCustom") === (el.id === "teamCustom");
+      if(field.id === "q" || field.id === "teamCustom") return el.id === field.id;
+      return el.id !== "q" && el.id !== "teamCustom";
     });
     var i = fields.indexOf(field);
     var next = i >= 0 ? fields[i+1] : null;
@@ -2190,12 +2087,12 @@
   loadAllSubs();
 
 
-  /* v0.2.1: search uses built-in keyboard only (readonly/inputmode=none stops
-     the Android system IME); physical keyboards still type via keydown. */
+  /* v0.7.0: search typing is the system IME (input event, live). This
+     handler only covers a physical keyboard when NOT editing via IME. */
   document.addEventListener("keydown", function(e){
     var active = document.activeElement;
     var inForm = active && active.tagName === "INPUT" && active.id !== "q";
-    if(inForm || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(inForm || editingField || e.ctrlKey || e.metaKey || e.altKey) return;
     if(e.key === "Backspace" && (active === qInput || !active || active === document.body)){
       state.q = state.q.slice(0,-1); qInput.value = state.q; render(); e.preventDefault();
     } else if(e.key && e.key.length === 1 && active === qInput){
