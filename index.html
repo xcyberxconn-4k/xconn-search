@@ -234,11 +234,12 @@
   /* satellite row card */
   .sat-card{flex-direction:row;align-items:stretch}
   .sat-num{
-    flex:none;width:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    flex:none;width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     background:linear-gradient(160deg,hsl(var(--h) 65% 22%),hsl(var(--h) 70% 11%));
     border-inline-end:1px solid var(--line);padding:12px 6px;text-align:center;
   }
-  .sat-num .num{font-family:"Cairo";font-size:30px;font-weight:900;line-height:1;direction:ltr}
+  .sat-num .num{font-family:"Cairo";font-size:26px;font-weight:900;line-height:1.1;direction:ltr}
+  .sat-num .num-label{font-size:11px;color:var(--muted);font-weight:800;line-height:1.5}
   .sat-num .sat-name{font-size:11.5px;color:var(--muted);font-weight:700}
   .sat-main{flex:1;padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;min-width:0}
   .epg{font-size:14.5px;line-height:1.75;color:var(--muted)}
@@ -761,7 +762,7 @@
 
   /* ---------------- demo catalog ---------------- */
   var SOURCES = {
-    sat:  {label:"ساتلايت — تجريبي", desc:"قائمة تجريبية — الضغط يحوّل على رقم القناة في LiveTV/DVBPlay", action:"تحويل على القناة"},
+    sat:  {label:"ساتلايت — تجريبي", desc:"قائمة تجريبية — رقم القناة في قائمة قمرها ورقمها في كل الأقمار، والضغط يفتح تطبيق القنوات", action:"فتح تطبيق القنوات"},
     iptv: {label:"IPTV — تجريبي", desc:"بيانات تجريبية للعرض — اشتراكك الحقيقي يظهر فوق", action:"تشغيل"},
     real: {label:"IPTV — اشتراكك", desc:"نتائج حقيقية من اشتراكك المضاف — التشغيل في مشغّل الجهاز", action:"تشغيل في مشغّل الجهاز"},
     tube: {label:"XconnTube", desc:"نتائج يوتيوب بجودة لين 2160p HDR",              action:"تشغيل في XconnTube"},
@@ -770,34 +771,34 @@
 
   var CATALOG = [
     /* --- satellite --- */
-    {src:"sat",title:"SSC 1 HD",num:"101",satName:"عرب سات",quality:"1080p",h:210,
+    {src:"sat",title:"SSC 1 HD",num:"301",numSat:"101",numAll:"301",satName:"عرب سات",quality:"1080p",h:210,
      now:"الهلال × النصر — دوري روشن السعودي",next:"الاستوديو التحليلي",prog:64,
      kw:"hilal alhilal nassr football match مباراة كورة كرة قدم رياضة ديربي"},
-    {src:"sat",title:"beIN Sports 1",num:"201",satName:"نايل سات",quality:"1080p",h:275,
+    {src:"sat",title:"beIN Sports 1",num:"401",numSat:"201",numAll:"401",satName:"نايل سات",quality:"1080p",h:275,
      now:"مباراة دوري أبطال أوروبا",next:"نشرة الأخبار الرياضية",prog:38,
      kw:"bein football champions league مباراة كورة رياضة أبطال أوروبا"},
-    {src:"sat",title:"MBC 1",num:"105",satName:"نايل سات",quality:"1080p",h:20,
+    {src:"sat",title:"MBC 1",num:"210",numSat:"5",numAll:"210",satName:"نايل سات",quality:"1080p",h:20,
      now:"مسلسل عربي — الحلقة 12",next:"نشرة أخبار MBC",prog:52,
      kw:"mbc مسلسل دراما برنامج"},
-    {src:"sat",title:"العربية Al Arabiya",num:"110",satName:"نايل سات",quality:"1080p",h:350,
+    {src:"sat",title:"العربية Al Arabiya",num:"315",numSat:"110",numAll:"315",satName:"نايل سات",quality:"1080p",h:350,
      now:"نشرة الأخبار الرئيسية",next:"مقابلة خاصة",prog:71,
      kw:"alarabiya news أخبار نشرة سياسة"},
-    {src:"sat",title:"الجزيرة Al Jazeera",num:"111",satName:"نايل سات",quality:"1080p",h:45,
+    {src:"sat",title:"الجزيرة Al Jazeera",num:"316",numSat:"111",numAll:"316",satName:"نايل سات",quality:"1080p",h:45,
      now:"حصاد اليوم",next:"الاتجاه المعاكس",prog:27,
      kw:"aljazeera news أخبار نشرة سياسة"},
-    {src:"sat",title:"Rotana Cinema",num:"120",satName:"نايل سات",quality:"1080p",h:320,
+    {src:"sat",title:"Rotana Cinema",num:"325",numSat:"120",numAll:"325",satName:"نايل سات",quality:"1080p",h:320,
      now:"فيلم عربي كوميدي",next:"فيلم أكشن مصري",prog:45,
      kw:"rotana film movie فيلم سينما كوميدي"},
-    {src:"sat",title:"MBC Action",num:"106",satName:"نايل سات",quality:"1080p",h:0,
+    {src:"sat",title:"MBC Action",num:"211",numSat:"106",numAll:"211",satName:"نايل سات",quality:"1080p",h:0,
      now:"فيلم أكشن أجنبي مترجم",next:"مسلسل أجنبي",prog:58,
      kw:"mbc action film movie فيلم أكشن"},
-    {src:"sat",title:"Spacetoon",num:"130",satName:"نايل سات",quality:"720p",h:160,
+    {src:"sat",title:"Spacetoon",num:"335",numSat:"130",numAll:"335",satName:"نايل سات",quality:"720p",h:160,
      now:"كرتون أطفال مدبلج",next:"أناشيد أطفال",prog:33,
      kw:"spacetoon kids cartoon أطفال كرتون أناشيد"},
-    {src:"sat",title:"SBC السعودية",num:"102",satName:"عرب سات",quality:"1080p",h:140,
+    {src:"sat",title:"SBC السعودية",num:"302",numSat:"102",numAll:"302",satName:"عرب سات",quality:"1080p",h:140,
      now:"برنامج مسائي سعودي",next:"نشرة الأخبار",prog:49,
      kw:"saudi sbc السعودية أخبار برنامج"},
-    {src:"sat",title:"Dubai One",num:"140",satName:"نايل سات",quality:"1080p",h:190,
+    {src:"sat",title:"Dubai One",num:"345",numSat:"140",numAll:"345",satName:"نايل سات",quality:"1080p",h:190,
      now:"فيلم أجنبي مترجم",next:"مسلسل أجنبي",prog:62,
      kw:"dubai one film movie فيلم مسلسل أجنبي"},
 
@@ -945,8 +946,11 @@
         + '</span></button>';
     }
     if(it.src === "sat"){
-      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-num="'+esc(it.num)+'" data-h="'+it.h+'" data-sub="قناة '+esc(it.num)+' · '+esc(it.satName)+' · الآن: '+esc(it.now)+'">'
-        + '<span class="sat-num" style="--h:'+it.h+'"><span class="num">'+esc(it.num)+'</span><span class="sat-name">'+esc(it.satName)+'</span></span>'
+      var numSat = it.numSat || it.num, numAll = it.numAll || it.num;
+      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-num="'+esc(numAll)+'" data-h="'+it.h+'" data-sub="رقمها في قائمة '+esc(it.satName)+' '+esc(numSat)+' · رقمها في كل الأقمار '+esc(numAll)+' · الآن: '+esc(it.now)+'">'
+        + '<span class="sat-num" style="--h:'+it.h+'">'
+        +   '<span class="num-label">قائمة '+esc(it.satName)+'</span><span class="num">'+esc(numSat)+'</span>'
+        +   '<span class="num-label">كل الأقمار</span><span class="num">'+esc(numAll)+'</span></span>'
         + '<span class="sat-main">'
         +   '<span class="card-title">'+esc(it.title)+'</span>'
         +   '<span class="epg"><span class="now-tag">الآن:</span> <b>'+esc(it.now)+'</b></span>'
