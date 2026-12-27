@@ -51,6 +51,11 @@ public final class TuneKeys {
         return build(channelNumber, true, KEYCODE_NUMPAD_ENTER);
     }
 
+    /** Digits only, no confirm (some DVB apps auto-tune after entry). */
+    public static List<Integer> digitsOnlyFor(int channelNumber) {
+        return build(channelNumber, false, 0);
+    }
+
     /** Numpad digits + DPAD_CENTER. */
     public static List<Integer> numpadCenterSequenceFor(int channelNumber) {
         return build(channelNumber, true, KEYCODE_DPAD_CENTER);

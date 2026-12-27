@@ -27,7 +27,7 @@ public class TuneAccessibilityService extends AccessibilityService {
         final String pkg = pkgCs.toString();
         if (!KeyInjector.hasPendingFor(pkg)) return;
         final int channel = KeyInjector.pendingChannel;
-        // Small delay so the DVB app finishes opening before digits arrive.
+        // Wait until DVB app is fully foreground (+2s) before digits arrive (v0.4.4).
         new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
             @Override public void run() {
                 if (KeyInjector.sequenceDone) return;
@@ -36,8 +36,8 @@ public class TuneAccessibilityService extends AccessibilityService {
                             @Override public void onDone(final boolean ok, String diag) {
                                 new android.os.Handler(getMainLooper()).post(new Runnable() {
                                     @Override public void run() {
-                                        Toast.makeText(TuneAccessibilityService.this,
-                                                ok ? "أرسلنا رقم القناة " + channel + " — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
+                                        Toast.makeText(getApplicationContext(),
+                                                ok ? "أرسلنا رقم القناة " + channel + " بعدة طرق — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
                                                    : "فتحنا LiveTV/DVBPlay بس السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع",
                                                 Toast.LENGTH_LONG).show();
                                     }
@@ -45,7 +45,7 @@ public class TuneAccessibilityService extends AccessibilityService {
                             }
                         });
             }
-        }, 1200);
+        }, 2000);
     }
 
     @Override

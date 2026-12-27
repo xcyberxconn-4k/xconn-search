@@ -677,7 +677,7 @@ public class MainActivity extends Activity {
                                             runOnUiThread(new Runnable() {
                                                 @Override public void run() {
                                                     Toast.makeText(MainActivity.this,
-                                                        ok ? "أرسلنا رقم القناة " + number + " — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
+                                                        ok ? "أرسلنا رقم القناة " + number + " بعدة طرق — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
                                                            : "فتحنا LiveTV/DVBPlay بس السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع",
                                                         Toast.LENGTH_LONG).show();
                                                 }
@@ -686,7 +686,7 @@ public class MainActivity extends Activity {
                                     });
                             }
                         }
-                    }, 3000);
+                    }, 4000);
                     Toast.makeText(this,
                         "فعّل خدمة تحويل القنوات من زر «خدمة التحويل» لتحويل أدق",
                         Toast.LENGTH_LONG).show();

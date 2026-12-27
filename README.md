@@ -35,6 +35,14 @@
 
 Device test: toast claimed channel 105 switched but it never changed — shell reported success while keys never landed. v0.4.3: strict success (exit 0, both streams empty), spaced attempts (digits+OK, digits+ENTER after longer settle, numpad, `input keyboard text`, InputManager inject with keyboard source), honest toasts, and last-attempt diagnostic (method + exit codes) shown at the bottom of the IPTV subscriptions panel for screenshots. TvView layer remains first.
 
+
+### v0.4.4 — حقن مباشر فقط، بدون shell
+
+تشخيص الجهاز (قناة 105، `com.excellence.osd.gulf`): كل محاولات shell انقتلت (exit=137 Killed) والحقن أبلغ نجاحًا بدون ما تتغيّر القناة ولا تظهر رسالة. v0.4.4: حذف shell نهائيًا، حقن InputManager أولًا، وكل المتغيرات تُجرَّب متباعدة ~ثانيتين (مصدر لوحة مفاتيح/DPAD/بدون مصدر، أرقام عادية/numpad، OK/ENTER/بدون تأكيد، deviceId ‎-1/0) لأن إبلاغ النجاح مو دليل تحويل وإعادة إرسال نفس الرقم آمنة. انتظار ثانيتين بعد ظهور تطبيق القنوات، ورسالة طويلة تظهر دايمًا في النهاية فوق تطبيق القنوات. التشخيص يسجل كل متغير.
+
+### v0.4.4 — inject-only tuning, no shell
+
+Device diagnostic (channel 105, `com.excellence.osd.gulf`): every shell attempt was Killed (exit=137) and inject reported success without the channel changing or a toast showing. v0.4.4 removes shell entirely, injects first, and runs all variants spaced ~2s apart (keyboard/DPAD/no source, digits/numpad, OK/ENTER/no-confirm, deviceId -1/0) since a reported success is not proof of tuning and re-sending the same number is harmless. Waits 2s after the DVB app foregrounds; a long toast always shows at the end over the DVB app. Diagnostic records every variant.
 ### v0.3.2 — تحويل القناة فعليًا (خدمة إمكانية وصول + طبقات احتياطية)
 
 تجربة v0.3.1 على الجهاز: LiveTV/DVBPlay يفتح لكنه يتجاهل رقم القناة ويرجع لآخر قناة. أندرويد ما يعطي تطبيقًا عاديًا أي طريقة رسمية لحقن أزرار ريموت داخل تطبيق ثاني، فنسخة v0.3.2 تجرّب طبقات بالترتيب:
