@@ -121,6 +121,7 @@ public class SetupServer {
             String method = req.length > 0 ? req[0] : "";
             String path = req.length > 1 ? req[1] : "/";
             int contentLength = 0;
+            boolean chunked = false;
             for (String line : lines) {
                 int colon = line.indexOf(':');
                 if (colon > 0 && line.substring(0, colon).trim()
@@ -128,29 +129,43 @@ public class SetupServer {
                     try { contentLength = Integer.parseInt(line.substring(colon + 1).trim()); }
                     catch (Exception ignored) {}
                 }
+                if (colon > 0 && line.substring(0, colon).trim()
+                        .equalsIgnoreCase("Transfer-Encoding")
+                        && line.toLowerCase().contains("chunked")) chunked = true;
             }
             if ("GET".equals(method)) {
-                respond(socket, 200, formPage(null));
+                respond(socket, 200, formPage(null, null));
             } else if ("POST".equals(method) && path.startsWith("/submit")) {
-                if (contentLength <= 0 || contentLength > MAX_BODY) {
-                    respond(socket, 400, messagePage("طلب غير صالح", "حاول مرة ثانية."));
-                    return;
+                byte[] body;
+                if (chunked) {
+                    body = readChunked(in);
+                } else {
+                    if (contentLength <= 0 || contentLength > MAX_BODY) {
+                        respond(socket, 400, messagePage("طلب غير صالح", "حاول مرة ثانية."));
+                        return;
+                    }
+                    body = new byte[contentLength];
+                    int read = 0;
+                    while (read < contentLength) {
+                        int n = in.read(body, read, contentLength - read);
+                        if (n == -1) break;
+                        read += n;
+                    }
+                    if (read < contentLength) {
+                        byte[] part = new byte[read];
+                        System.arraycopy(body, 0, part, 0, read);
+                        body = part;
+                    }
                 }
-                byte[] body = new byte[contentLength];
-                int read = 0;
-                while (read < contentLength) {
-                    int n = in.read(body, read, contentLength - read);
-                    if (n == -1) break;
-                    read += n;
-                }
-                Map<String, String> fields = parseForm(new String(body, 0, read, "UTF-8"));
+                Map<String, String> fields = parseForm(new String(body, "UTF-8"));
                 if (!pin.equals(fields.get("pin"))) {
-                    respond(socket, 403, formPage("رمز PIN غير صحيح — تأكد من الرقم الظاهر على شاشة التلفزيون."));
+                    respond(socket, 403, formPage(
+                        "رمز PIN غير صحيح — تأكد من الرقم الظاهر على شاشة التلفزيون.", fields));
                     return;
                 }
                 String error = validate(fields);
                 if (error != null) {
-                    respond(socket, 400, formPage(error));
+                    respond(socket, 400, formPage(error, fields));
                     return;
                 }
                 fields.remove("pin");
@@ -166,6 +181,41 @@ public class SetupServer {
         } finally {
             try { socket.close(); } catch (Exception ignored) {}
         }
+    }
+
+    private static byte[] readChunked(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        while (out.size() <= MAX_BODY) {
+            String sizeLine = readLine(in);
+            if (sizeLine == null) break;
+            int semi = sizeLine.indexOf(';');
+            if (semi >= 0) sizeLine = sizeLine.substring(0, semi);
+            int size;
+            try { size = Integer.parseInt(sizeLine.trim(), 16); }
+            catch (Exception e) { break; }
+            if (size <= 0) { readLine(in); break; }
+            byte[] buf = new byte[size];
+            int read = 0;
+            while (read < size) {
+                int n = in.read(buf, read, size - read);
+                if (n == -1) break;
+                read += n;
+            }
+            out.write(buf, 0, read);
+            readLine(in); // trailing CRLF
+        }
+        return out.toByteArray();
+    }
+
+    private static String readLine(InputStream in) throws Exception {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        int b;
+        while ((b = in.read()) != -1) {
+            if (b == '\n') break;
+            if (b != '\r') line.write(b);
+            if (line.size() > 8192) break;
+        }
+        return line.size() == 0 && b == -1 ? null : new String(line.toByteArray(), "UTF-8");
     }
 
     static Map<String, String> parseForm(String body) throws Exception {
@@ -184,14 +234,61 @@ public class SetupServer {
     static String validate(Map<String, String> f) {
         String mode = f.get("mode");
         if ("m3u".equals(mode)) {
-            String m3u = f.get("m3u");
-            if (m3u == null || m3u.isEmpty()) return "حط رابط قائمة M3U.";
-        } else {
-            f.put("mode", "xtream");
-            if (isEmpty(f.get("server")) || isEmpty(f.get("username")) || isEmpty(f.get("password")))
-                return "عبّي رابط السيرفر واسم المستخدم وكلمة المرور.";
+            String m3u = clean(f.get("m3u"));
+            // A full Xtream link pasted in the M3U box still works as Xtream.
+            if (m3u != null && m3u.toLowerCase().contains("get.php")) {
+                f.put("server", m3u); f.remove("m3u"); mode = "xtream";
+            } else {
+                if (isEmpty(m3u)) return "حط رابط قائمة M3U.";
+                f.put("m3u", withScheme(m3u));
+                return null;
+            }
         }
+        f.put("mode", "xtream");
+        String server = clean(f.get("server"));
+        String username = trim(f.get("username"));
+        String password = f.get("password");
+        if (isEmpty(server))
+            return "عبّي رابط السيرفر — أو الصق رابط get.php الكامل اللي وصلك من مزوّد الاشتراك.";
+        // .m3u link pasted in the server box -> treat as M3U subscription.
+        String lower = server.toLowerCase();
+        if ((lower.contains(".m3u") ) && !lower.contains("get.php")) {
+            f.put("mode", "m3u"); f.put("m3u", withScheme(server));
+            f.remove("server"); f.remove("username"); f.remove("password");
+            return null;
+        }
+        if (isEmpty(username)) username = queryParam(server, "username");
+        if (isEmpty(password)) password = queryParam(server, "password");
+        String base = server;
+        int q = base.indexOf('?'); if (q >= 0) base = base.substring(0, q);
+        int h = base.indexOf('#'); if (h >= 0) base = base.substring(0, h);
+        base = base.replaceAll("(?i)/(get|player_api|panel_api)\\.php$", "")
+                   .replaceAll("/+$", "");
+        if (isEmpty(username))
+            return "ناقص اسم المستخدم — عبّيه، أو الصق رابط get.php الكامل في خانة السيرفر.";
+        if (isEmpty(password))
+            return "ناقصة كلمة المرور — عبّيها، أو الصق رابط get.php الكامل في خانة السيرفر.";
+        f.put("server", withScheme(base));
+        f.put("username", username);
+        f.put("password", password);
+        f.remove("m3u");
         return null;
+    }
+
+    private static String clean(String v) {
+        return v == null ? null : v.replaceAll("[\\s\\u200e\\u200f]+", "").trim();
+    }
+    private static String trim(String v) { return v == null ? null : v.trim(); }
+    private static String withScheme(String v) {
+        return v.toLowerCase().startsWith("http://") || v.toLowerCase().startsWith("https://")
+                ? v : "http://" + v;
+    }
+    private static String queryParam(String url, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("[?&]" + key + "=([^&#]*)").matcher(url);
+        if (!m.find()) return null;
+        try { return URLDecoder.decode(m.group(1), "UTF-8"); }
+        catch (Exception e) { return m.group(1); }
     }
 
     private static boolean isEmpty(String s) { return s == null || s.trim().isEmpty(); }
@@ -210,7 +307,13 @@ public class SetupServer {
         out.flush();
     }
 
-    private String formPage(String error) {
+    private String formPage(String error, Map<String, String> keep) {
+        String kPin = esc(keep == null ? "" : keep.get("pin"));
+        String kName = esc(keep == null ? "" : keep.get("name"));
+        String kServer = esc(keep == null ? "" : keep.get("server"));
+        String kUser = esc(keep == null ? "" : keep.get("username"));
+        String kM3u = esc(keep == null ? "" : keep.get("m3u"));
+        boolean m3uMode = keep != null && "m3u".equals(keep.get("mode"));
         String err = error == null ? ""
                 : "<p style=\"background:#3a1414;color:#ff8a80;padding:12px;border-radius:12px\">"
                 + error + "</p>";
@@ -233,24 +336,31 @@ public class SetupServer {
                 + "البيانات ما تطلع برا شبكتك المحلية.</p>" + err
                 + "<form method=\"POST\" action=\"/submit\">"
                 + "<label>رمز PIN الظاهر على التلفزيون</label>"
-                + "<input class=\"pin\" name=\"pin\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"4\" required>"
+                + "<input class=\"pin\" name=\"pin\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"4\" required value=\"" + kPin + "\">"
                 + "<label>اسم الاشتراك (اختياري)</label>"
-                + "<input class=\"rtl\" name=\"name\" autocomplete=\"off\" placeholder=\"اشتراكي\">"
+                + "<input class=\"rtl\" name=\"name\" autocomplete=\"off\" placeholder=\"اشتراكي\" value=\"" + kName + "\">"
                 + "<label>نوع الاشتراك</label><div class=\"modes\">"
-                + "<label><input type=\"radio\" name=\"mode\" value=\"xtream\" checked onchange=\"toggle()\"> Xtream</label>"
-                + "<label><input type=\"radio\" name=\"mode\" value=\"m3u\" onchange=\"toggle()\"> M3U</label></div>"
-                + "<div id=\"xtreamFields\">"
-                + "<label>رابط السيرفر</label><input name=\"server\" autocomplete=\"off\" placeholder=\"http://example.com:8080\">"
-                + "<label>اسم المستخدم</label><input name=\"username\" autocomplete=\"off\">"
+                + "<label><input type=\"radio\" name=\"mode\" value=\"xtream\"" + (m3uMode ? "" : " checked") + " onchange=\"toggle()\"> Xtream</label>"
+                + "<label><input type=\"radio\" name=\"mode\" value=\"m3u\"" + (m3uMode ? " checked" : "") + " onchange=\"toggle()\"> M3U</label></div>"
+                + "<div id=\"xtreamFields\"" + (m3uMode ? " style=\"display:none\"" : "") + ">"
+                + "<label>رابط السيرفر</label><input name=\"server\" autocomplete=\"off\" autocapitalize=\"none\" placeholder=\"http://example.com:8080\" value=\"" + kServer + "\">"
+                + "<p style=\"color:#b9b9c4;font-size:14px\">تقدر تلصق رابط get.php الكامل هنا وبيتعبّى اسم المستخدم وكلمة المرور منه تلقائيًا.</p>"
+                + "<label>اسم المستخدم</label><input name=\"username\" autocomplete=\"off\" autocapitalize=\"none\" value=\"" + kUser + "\">"
                 + "<label>كلمة المرور</label><input name=\"password\" type=\"password\" autocomplete=\"off\">"
-                + "</div><div id=\"m3uFields\" style=\"display:none\">"
-                + "<label>رابط قائمة M3U</label><input name=\"m3u\" autocomplete=\"off\" placeholder=\"http://example.com/playlist.m3u\">"
+                + "</div><div id=\"m3uFields\"" + (m3uMode ? "" : " style=\"display:none\"") + ">"
+                + "<label>رابط قائمة M3U</label><input name=\"m3u\" autocomplete=\"off\" autocapitalize=\"none\" placeholder=\"http://example.com/playlist.m3u\" value=\"" + kM3u + "\">"
                 + "</div>"
                 + "<button type=\"submit\">إرسال إلى الجهاز</button></form>"
                 + "<script>function toggle(){var m=document.querySelector('input[name=mode]:checked').value;"
                 + "document.getElementById('xtreamFields').style.display=m==='xtream'?'block':'none';"
                 + "document.getElementById('m3uFields').style.display=m==='m3u'?'block':'none';}</script>"
                 + "</div></body></html>";
+    }
+
+    private static String esc(String v) {
+        if (v == null) return "";
+        return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;");
     }
 
     private String messagePage(String title, String body) {

@@ -36,6 +36,14 @@
 Device test: toast claimed channel 105 switched but it never changed — shell reported success while keys never landed. v0.4.3: strict success (exit 0, both streams empty), spaced attempts (digits+OK, digits+ENTER after longer settle, numpad, `input keyboard text`, InputManager inject with keyboard source), honest toasts, and last-attempt diagnostic (method + exit codes) shown at the bottom of the IPTV subscriptions panel for screenshots. TvView layer remains first.
 
 
+### v0.4.5 — إضافة اشتراك ذكية من الجوال
+
+إصلاح إضافة IPTV من الجوال: الصق أي صيغة — رابط `get.php` الكامل (يستخرج اسم المستخدم وكلمة المرور منه)، أو سيرفر بدون `http://`، أو رابط `.m3u` في خانة السيرفر — في صفحة الجوال أو نموذج الجهاز. رسائل خطأ محددة تسمّي الحقل الناقص، والقيم المُدخلة تبقى في النموذج عند الخطأ (ما عدا كلمة المرور). دعم إرسال chunked من متصفحات الجوال، وتشخيص آخر إضافة من الجوال أسفل لوحة الاشتراكات (وجود الحقول ونتيجة التحقق والجلب وعدد العناصر — بدون أي قيم). بيانات الاشتراك تبقى على الجهاز فقط.
+
+### v0.4.5 — smart phone subscription setup
+
+Fixes phone IPTV setup: paste any format — a full `get.php` link (username/password extracted), a server without `http://`, or an `.m3u` link in the server box — on the phone page or the TV form. Specific errors name the missing field, entered values survive an error re-render (except the password), chunked POST bodies from phone browsers are handled, and a last-phone-setup diagnostic sits in the subscriptions panel (field presence, validation and fetch result, entry count — never values). Credentials stay on-device only.
+
 ### v0.4.4 — حقن مباشر فقط، بدون shell
 
 تشخيص الجهاز (قناة 105، `com.excellence.osd.gulf`): كل محاولات shell انقتلت (exit=137 Killed) والحقن أبلغ نجاحًا بدون ما تتغيّر القناة ولا تظهر رسالة. v0.4.4: حذف shell نهائيًا، حقن InputManager أولًا، وكل المتغيرات تُجرَّب متباعدة ~ثانيتين (مصدر لوحة مفاتيح/DPAD/بدون مصدر، أرقام عادية/numpad، OK/ENTER/بدون تأكيد، deviceId ‎-1/0) لأن إبلاغ النجاح مو دليل تحويل وإعادة إرسال نفس الرقم آمنة. انتظار ثانيتين بعد ظهور تطبيق القنوات، ورسالة طويلة تظهر دايمًا في النهاية فوق تطبيق القنوات. التشخيص يسجل كل متغير.

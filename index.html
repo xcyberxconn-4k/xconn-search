@@ -474,7 +474,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.4.4 — تحويل قنوات بالحقن المباشر + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.5 — إضافة اشتراك ذكية من الجوال + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
@@ -566,6 +566,7 @@
       <p>الصفحة تشتغل ١٠ دقائق بس وتقفل بعد الإرسال أو إغلاق هاللوحة.</p>
       <button type="button" class="btn" id="phoneStopBtn" data-focusable>إيقاف صفحة الجوال</button>
     </div>
+    <div class="tune-diag" id="phoneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
     <div class="tune-diag" id="tuneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
     <div class="sub-list" id="subList"></div>
   </section>
@@ -1183,11 +1184,38 @@
     return out;
   }
   /* M3U-PARSER-END */
-  function xtreamUrl(sub){
-    var base = sub.server.replace(/\/+$/,"");
-    return base + "/get.php?username=" + encodeURIComponent(sub.username)
-      + "&password=" + encodeURIComponent(sub.password) + "&type=m3u_plus&output=ts";
+  /* SUB-NORMALIZE-START */
+  function cleanPaste(v){ return String(v||"").replace(/[\s\u200e\u200f]+/g,"").trim(); }
+  function queryParam(url, key){
+    var m = new RegExp("[?&]" + key + "=([^&#]*)").exec(url);
+    if(!m) return "";
+    try{ return decodeURIComponent(m[1].replace(/\+/g," ")); }catch(e){ return m[1]; }
   }
+  // Accept every paste format: bare host, host:port, http://host:port/,
+  // full get.php?username=..&password=.. link, or an .m3u link.
+  function normalizeSub(server, username, password){
+    server = cleanPaste(server); username = String(username||"").trim();
+    password = String(password||"");
+    if(!server) return {error:"server"};
+    if(/\.m3u8?(\?|#|$)/i.test(server) && !/get\.php/i.test(server))
+      return {mode:"m3u", m3u:/^https?:\/\//i.test(server)?server:"http://"+server};
+    if(!username) username = queryParam(server,"username");
+    if(!password) password = queryParam(server,"password");
+    var base = server.split("?")[0].split("#")[0]
+      .replace(/\/(get|player_api|panel_api)\.php$/i,"").replace(/\/+$/,"");
+    if(!/^https?:\/\//i.test(base)) base = "http://" + base;
+    if(!username) return {error:"username"};
+    if(!password) return {error:"password"};
+    return {mode:"xtream", server:base, username:username, password:password};
+  }
+  function xtreamUrl(sub){
+    var n = normalizeSub(sub.server, sub.username, sub.password);
+    if(n.mode === "m3u") return n.m3u;
+    var base = (n.server || String(sub.server||"")).replace(/\/+$/,"");
+    return base + "/get.php?username=" + encodeURIComponent(n.username||sub.username||"")
+      + "&password=" + encodeURIComponent(n.password||sub.password||"") + "&type=m3u_plus&output=ts";
+  }
+  /* SUB-NORMALIZE-END */
   function saveSubs(){ try{ localStorage.setItem("xconnSubs", JSON.stringify(subs)); }catch(e){} }
   function setStatus(msg, cls){
     subStatusEl.textContent = msg || "";
@@ -1212,16 +1240,27 @@
         + '<button type="button" data-focusable data-sub-del="'+i+'">حذف</button></div>';
     }).join("");
   }
+  function phoneDiagSave(obj){
+    try{ localStorage.setItem("xconnPhoneDiag", JSON.stringify(obj)); }catch(e){}
+    phoneDiagRender();
+  }
+  function phoneDiagRender(){
+    var el=document.getElementById("phoneDiag"); if(!el) return;
+    var d=null; try{ d=JSON.parse(localStorage.getItem("xconnPhoneDiag")||"null"); }catch(e){}
+    el.textContent = d ? ("تشخيص آخر إضافة من الجوال:\n"+JSON.stringify(d)) : "";
+  }
   function loadSub(i, done){
     var sub = subs[i]; if(!sub){ if(done) done(); return; }
     setStatus("جارٍ تحميل اشتراك «" + sub.name + "»…");
     var url = sub.mode === "xtream" ? xtreamUrl(sub) : sub.m3u;
     fetchText(url, function(ok, payload){
       if(!ok){
+        if(sub.fromPhone) phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"error", detail:String(payload).slice(0,120)});
         setStatus("تعذّر تحميل «" + sub.name + "»: " + payload, "err");
         if(done) done(); return;
       }
       var entries = parseM3U(payload, sub.name, "s"+i);
+      if(sub.fromPhone) phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"ok", entries:entries.length});
       entries.forEach(function(it){ it.subIdx = i; });
       realEntries = realEntries.filter(function(it){ return it.subIdx !== i; }).concat(entries);
       rebuildReal(); renderSubList(); render();
@@ -1250,12 +1289,12 @@
     var name = document.getElementById("subName").value.trim() || ("اشتراك " + (subs.length+1));
     var sub;
     if(subMode === "xtream"){
-      var server = document.getElementById("subServer").value.trim();
-      var username = document.getElementById("subUser").value.trim();
-      var password = document.getElementById("subPass").value;
-      if(!server || !username || !password){ setStatus("عبّي رابط السيرفر واسم المستخدم وكلمة المرور.", "err"); return; }
-      if(!/^https?:\/\//i.test(server)) server = "http://" + server;
-      sub = {mode:"xtream", name:name, server:server, username:username, password:password};
+      var n = normalizeSub(document.getElementById("subServer").value,
+        document.getElementById("subUser").value, document.getElementById("subPass").value);
+      if(n.error){ setStatus(n.error==="server" ? "عبّي رابط السيرفر (أو الصق رابط get.php الكامل)."
+        : n.error==="username" ? "ناقص اسم المستخدم." : "ناقصة كلمة المرور.", "err"); return; }
+      sub = n.mode==="m3u" ? {mode:"m3u", name:name, m3u:n.m3u}
+        : {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password};
     } else {
       var m3u = document.getElementById("subM3u").value.trim();
       if(!m3u){ setStatus("حط رابط قائمة M3U.", "err"); return; }
@@ -1274,12 +1313,10 @@
       if(!m3u) return null;
       return {mode:"m3u", name:name, m3u:m3u};
     }
-    var server = String(d.server || "").trim();
-    var username = String(d.username || "").trim();
-    var password = String(d.password || "");
-    if(!server || !username || !password) return null;
-    if(!/^https?:\/\//i.test(server)) server = "http://" + server;
-    return {mode:"xtream", name:name, server:server, username:username, password:password};
+    var n = normalizeSub(d.server, d.username, d.password);
+    if(n.error) return null;
+    if(n.mode === "m3u") return {mode:"m3u", name:name, m3u:n.m3u};
+    return {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password};
   }
   /* PHONE-SETUP-END */
   function addSubscription(sub){
@@ -1312,10 +1349,14 @@
     stopPhoneSetup(); setStatus("أوقفنا صفحة الجوال.");
   });
   window.__xconnPhoneSub = function(json){
-    var sub = null;
-    try{ sub = validatePhoneSub(JSON.parse(json)); }catch(e){}
+    var sub = null, d = null;
+    try{ d = JSON.parse(json); sub = validatePhoneSub(d); }catch(e){}
+    phoneDiagSave({at:new Date().toISOString(), mode:(d&&d.mode)||"?",
+      server:!!(d&&d.server), username:!!(d&&d.username), password:!!(d&&d.password),
+      m3u:!!(d&&d.m3u), validation:sub?"ok":"rejected"});
     stopPhoneSetup();
-    if(!sub){ setStatus("وصلت بيانات ناقصة من الجوال — حاول مرة ثانية.", "err"); return; }
+    if(!sub){ setStatus("وصلت بيانات ناقصة من الجوال — شوف التشخيص تحت وحاول مرة ثانية.", "err"); return; }
+    sub.fromPhone = true;
     setStatus("وصل الاشتراك من جوالك ✅ جارٍ تحميله…", "ok");
     addSubscription(sub);
   };
@@ -1334,6 +1375,7 @@
     }
   });
   renderSubList();
+  phoneDiagRender();
   loadAllSubs();
 
 
@@ -1408,7 +1450,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.4.4-prototype";
+    return "0.4.5-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
