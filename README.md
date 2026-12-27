@@ -27,6 +27,14 @@
 
 
 
+### v0.8.4 — إصلاح البحث: الكيبورد يفتح والبحث يبحث
+
+بطلب حسن بعد فيديو من جهازه: شريط البحث كان يتركّز ذهبي والكيبورد ما يفتح والبحث ما يبحث. السبب: الحقل كان يُركّز وهو readonly فما تنشأ وصلة إدخال، وطلب إظهار الكيبورد كان SHOW_IMPLICIT وهو لا يعمل على سوفتوير هالجهاز. الحل: الحقل يصير قابلًا للتحرير قبل التركيز، والكيبورد يُطلب قسرًا (SHOW_FORCED + restartInput) مع إعادة محاولة، وOK على شريط البحث وزر العدسة بالريموت والنقر على الشريط كله تفتح كيبورد النظام، والكتابة تفلتر مباشرة و«تم» يبقي الكلمة والنتائج. وإذا ما ظهر كيبورد النظام أبدًا، تطلع لوحة مفاتيح مدمجة عربية/إنجليزية بالريموت كبديل حتى ما يتعطل البحث. ارتفاع شريط البحث طبيعي.
+
+### v0.8.4 — search fix: keyboard opens, search searches
+
+Per Hassan's device video: the search bar focused gold but the keyboard never opened and search did not search. Cause: the field was focused while readonly so no input connection was created, and the IME was requested with SHOW_IMPLICIT, a no-op on this firmware. Fix: field becomes editable before focus, IME requested forced (SHOW_FORCED + restartInput) with retries; OK on the search bar, the remote magnifier, and clicking the whole bar open the system keyboard; typing live-filters and Done keeps query + results. If the system IME never appears, a built-in Arabic/English remote keyboard shows as fallback so search never dead-ends. Search bar height normalized.
+
 ### v0.8.3 — بطاقات وبحث أصغر، صفّان، وحروف أصغر
 
 بطلب حسن: التنقّل بالأسهم كان أصعب شي، فبدل البطاقات الكبيرة فوق وصندوق البحث الكبير صغّرنا كل شي: بطاقتا المباريات فوق صارتا في صف واحد أضغط (ارتفاعها على التلفزيون 96px بدل 146)، وصندوق البحث السفلي صار شريطًا نحيفًا (خط 15px وأزرار أصغر)، وبطاقات النتائج صغرت (160×128 بدل 212×238) مع حروف أصغر داخل كل إطار وحشوة ومسافات أضيق، فصار صفّان من النتائج يظهران معًا على الشاشة وبطاقات أكثر في الصف الواحد — ضغطات أسهم أقل وكل شي قدام عينك. نموذج تركيز v0.8.2 كما هو بالحرف: الأسهم بين البطاقات كاملة بإطار ذهبي وامض، OK يدخّلك البطاقة، والرجوع/Exit يطلّعك منها.

@@ -1058,6 +1058,19 @@
   html[data-hatch-target="tv"] .search-bar #q{font-size:15px;padding:3px 2px}
   html[data-hatch-target="tv"] .search-bar .icon-btn{width:30px;height:30px;border-radius:10px}
   html[data-hatch-target="tv"] .quick-chip{min-height:26px;padding:3px 11px;font-size:12px}
+
+  /* v0.8.4 search fix: normal-height bar + fallback keyboard */
+  .search-bar{min-height:52px}
+  .search-bar .search-box{min-height:44px;align-items:center}
+  #fallbackKb{position:fixed;inset-inline:24px;bottom:84px;z-index:60;background:rgba(12,10,6,.97);
+    border:2px solid var(--gold2);border-radius:18px;padding:14px;display:none}
+  #fallbackKb.open{display:block}
+  #fallbackKb .kb-title{color:var(--gold2);font-weight:700;margin-bottom:10px;text-align:center}
+  #fallbackKb .kb-row{display:flex;gap:7px;justify-content:center;margin-bottom:7px;flex-wrap:nowrap}
+  #fallbackKb button{flex:1;min-width:0;padding:11px 2px;font-size:18px;border-radius:10px;
+    background:#221c10;color:#fff;border:1px solid #55451f;cursor:pointer;font-family:inherit}
+  #fallbackKb button:focus{outline:3px solid var(--gold2);background:#3a2d10}
+  #fallbackKb button.wide{flex:2.2}
 </style>
 </head>
 <body>
@@ -1072,7 +1085,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.3 — بطاقات وبحث أصغر وصفّان + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.4 — إصلاح البحث والكيبورد + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1181,7 +1194,7 @@
     <div class="search-shell">
       <div class="search-box">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-        <input id="q" type="search" autocomplete="off" enterkeyhint="search" readonly
+        <input id="q" data-focusable type="text" inputmode="search" autocomplete="off" enterkeyhint="search" readonly
                placeholder="ابحث في كل المصادر"
                aria-label="ابحث في كل المصادر" />
         <button class="icon-btn" id="clearBtn" hidden aria-label="مسح البحث" data-focusable>
@@ -1232,7 +1245,11 @@
   <footer>Xconn Search — نموذج أولي للعرض على Hassan وفريق المصنع · نتائج اشتراك IPTV المضاف حقيقية وتشغّل في مشغّل الجهاز، وباقي المصادر بيانات تجريبية</footer>
 </div>
 
-<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+<div id="fallbackKb" role="dialog" aria-label="لوحة مفاتيح البحث">
+    <div class="kb-title">اكتب للبحث — النتائج تتحدث مباشرة</div>
+    <div id="kbRows"></div>
+  </div>
+  <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
   <div class="player">
     <div class="screen" id="ovScreen">
       <div>
@@ -1641,6 +1658,10 @@
   /* ---------------- search input ---------------- */
   qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
   qInput.addEventListener("click", function(){ openSearch(); });
+  document.querySelector(".search-box").addEventListener("click", function(e){
+    if(e.target.closest && e.target.closest("button")) return;
+    openSearch();
+  });
   clearBtn.addEventListener("click", function(){
     state.q = ""; qInput.value = ""; render(); qInput.focus();
   });
@@ -1807,10 +1828,11 @@
 
   /* ---------------- remote / arrow-key navigation ---------------- */
   function openPanelEl(){
-    var ids = ["overlay","todayPanel","teamPanel","updPanel"];
+    var ids = ["fallbackKb","overlay","todayPanel","teamPanel","updPanel"];
     for(var i=0;i<ids.length;i++){
       var el = document.getElementById(ids[i]);
-      if(el && !el.hidden) return el;
+      if(el && el.id === "fallbackKb" && el.classList.contains("open")) return el;
+      if(el && el.id !== "fallbackKb" && !el.hidden) return el;
     }
     var sp = document.getElementById("subPanel");
     if(sp && !sp.hidden && document.documentElement.dataset.hatchTarget === "tv") return sp;
@@ -2079,6 +2101,7 @@
       setTimeout(function(){ try{ field.scrollIntoView({block:"center",behavior:"auto"}); }catch(e){} }, 60);
   }
   function stopEditing(keepFocus){
+    if(typeof hideFallbackKb === "function") hideFallbackKb();
     if(!editingField) return;
     var f = editingField; editingField = null;
     f.readOnly = true;
@@ -2098,10 +2121,69 @@
     var sp = document.getElementById("subPanel");
     if(sp && document.documentElement.dataset.hatchTarget === "tv") sp.hidden = true;
     invalidateNavCache();
+    /* v0.8.4: make editable BEFORE focus so WebView creates an input
+       connection; focusing a readonly field first left no IME target. */
+    qInput.readOnly = false;
+    if(document.activeElement === qInput) qInput.blur();
     qInput.focus();
     startEditing(qInput);
     try{ qInput.setSelectionRange(qInput.value.length, qInput.value.length); }catch(e){}
+    setTimeout(function(){ if(editingField === qInput) nativeKeyboard(true); }, 300);
+    setTimeout(function(){ if(editingField === qInput) nativeKeyboard(true); }, 700);
+    /* fallback: if system IME never shrank the viewport, show built-in KB */
+    var vh0 = window.innerHeight;
+    setTimeout(function(){
+      if(editingField === qInput && window.innerHeight > vh0 - 80) showFallbackKb();
+    }, 1300);
   }
+  /* v0.8.4 built-in fallback keyboard (only if system IME fails) */
+  var kbOpen = false;
+  function buildFallbackKb(){
+    var rows = ["١٢٣٤٥٦٧٨٩٠","ضصثقفغعهخحجد","شسيبلاتنمكط","ئءؤرلاىةوزظ",
+                "abcdefghijklmnopqrstuvwxyz"];
+    var host = document.getElementById("kbRows"); host.innerHTML = "";
+    rows.forEach(function(row){
+      var r = document.createElement("div"); r.className = "kb-row";
+      row.split("").forEach(function(ch){
+        var b = document.createElement("button"); b.type="button";
+        b.setAttribute("data-focusable",""); b.textContent = ch;
+        b.addEventListener("click", function(){
+          qInput.value += ch; state.q = qInput.value; render();
+        });
+        r.appendChild(b);
+      });
+      host.appendChild(r);
+    });
+    var r = document.createElement("div"); r.className = "kb-row";
+    [["مسافة","wide",function(){ qInput.value += " "; }],
+     ["حذف","wide",function(){ qInput.value = qInput.value.slice(0,-1); }],
+     ["مسح الكل","wide",function(){ qInput.value = ""; }],
+     ["تم ✓","wide",function(){ hideFallbackKb(); stopEditing(true); }]
+    ].forEach(function(spec){
+      var b = document.createElement("button"); b.type="button"; b.className = spec[1];
+      b.setAttribute("data-focusable",""); b.textContent = spec[0];
+      b.addEventListener("click", function(){
+        spec[2](); state.q = qInput.value; render();
+      });
+      r.appendChild(b);
+    });
+    host.appendChild(r);
+  }
+  function showFallbackKb(){
+    if(kbOpen) return; kbOpen = true;
+    buildFallbackKb();
+    document.getElementById("fallbackKb").classList.add("open");
+    try{ if(window.XconnNative && XconnNative.setEditing) XconnNative.setEditing(false); }catch(e){}
+    invalidateNavCache();
+    var first = document.querySelector("#fallbackKb button");
+    if(first) first.focus({preventScroll:true});
+  }
+  function hideFallbackKb(){
+    kbOpen = false;
+    document.getElementById("fallbackKb").classList.remove("open");
+    invalidateNavCache();
+  }
+  window.__xconnKbOpen = function(){ return kbOpen; };
   window.openSearch = openSearch;
   window.__xconnOpenSearch = function(){ openSearch(); return true; };
   function advanceField(field){
@@ -2650,7 +2732,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.3-prototype";
+    return "0.8.4-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

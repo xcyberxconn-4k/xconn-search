@@ -133,12 +133,25 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (webView == null) return;
+                    /* v0.8.4: SHOW_IMPLICIT was a no-op on this TV firmware.
+                       Force focus-from-touch, restart the input connection
+                       (field was readonly), then SHOW_FORCED with toggle
+                       fallback so the system keyboard reliably appears. */
+                    webView.requestFocusFromTouch();
                     webView.requestFocus();
-                    android.view.inputmethod.InputMethodManager imm =
+                    final android.view.inputmethod.InputMethodManager imm =
                         (android.view.inputmethod.InputMethodManager)
                             getSystemService(INPUT_METHOD_SERVICE);
-                    if (imm != null) imm.showSoftInput(webView,
-                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                    if (imm == null) return;
+                    webView.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            imm.restartInput(webView);
+                            boolean shown = imm.showSoftInput(webView,
+                                android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+                            if (!shown) imm.toggleSoftInput(
+                                android.view.inputmethod.InputMethodManager.SHOW_FORCED, 0);
+                        }
+                    }, 120);
                 }
             });
         }
