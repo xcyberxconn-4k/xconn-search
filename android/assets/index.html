@@ -390,6 +390,18 @@
   html[data-hatch-target="tv"] .grid.plat-grid{grid-template-columns:1fr}
   html[data-hatch-target="tv"] .sat-num{width:66px}
   html[data-hatch-target="tv"] .sat-num .num{font-size:25px}
+  /* v0.4.1: compact two-row TV header — all header buttons always visible */
+  html[data-hatch-target="tv"] header.top{flex-wrap:wrap;gap:8px 10px;align-items:center}
+  html[data-hatch-target="tv"] .brand-wrap{order:1;flex:0 1 auto;min-width:0}
+  html[data-hatch-target="tv"] .brand{font-size:22px;white-space:nowrap}
+  html[data-hatch-target="tv"] .swoosh{width:190px}
+  html[data-hatch-target="tv"] .top-spacer{display:none}
+  html[data-hatch-target="tv"] .clock{order:2;margin-inline-start:auto}
+  html[data-hatch-target="tv"] .clock .time{font-size:19px}
+  html[data-hatch-target="tv"] header.top .btn{
+    order:3;flex:1 1 0;min-width:0;min-height:44px;
+    padding:8px 10px;font-size:15px;white-space:nowrap;
+  }
 
   /* ---------- IPTV subscription ---------- */
   .sub-panel{max-width:920px;margin:22px auto 0;background:var(--panel);border:1px solid rgba(167,139,250,.45);border-radius:22px;padding:18px;text-align:right}
@@ -454,7 +466,7 @@
 <div class="wrap">
 
   <header class="top">
-    <div>
+    <div class="brand-wrap">
       <div class="brand" dir="ltr"><span class="x">X</span><span class="conn">CONN</span> <span class="search-word">SEARCH</span>
         <svg class="swoosh" width="230" height="6" viewBox="0 0 230 6" aria-hidden="true"><path d="M2 5 Q 115 -3 228 3" stroke="#e10600" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
       </div>
@@ -462,11 +474,11 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.4.0 — تحديث من داخل التطبيق + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.1 — تحديث من داخل التطبيق + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
-    <button type="button" class="btn" id="tuneToggle" data-focusable>خدمة التحويل: …</button>
+    <button type="button" class="btn" id="tuneToggle" data-focusable>تفعيل خدمة التحويل</button>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
     <div class="clock" aria-hidden="true">
       <div class="time" id="clockTime">--:--</div>
@@ -1342,7 +1354,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.4.0-prototype";
+    return "0.4.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

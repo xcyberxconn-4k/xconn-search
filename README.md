@@ -121,3 +121,10 @@ Installs as a normal app from the device app store or an APK, **with no develope
 
 - **بالعربي:** من نسخة v0.4.0 التطبيق يفحص التحديثات بنفسه من مستودع حسن على GitHub (`xcyberxconn-4k/xconn-search`) عند كل تشغيل، وزر **التحديثات** في الواجهة للفحص اليدوي. إذا فيه إصدار أحدث تطلع لوحة فيها الإصدار الحالي والجديد وملاحظات الإصدار وزر **حدّث الآن** مع شريط تقدّم التنزيل، وبعدها يفتح مثبّت أندرويد. رابط التنزيل مقفل على إصدارات هالمستودع فقط. أول مرة قد يطلب الجهاز السماح بتثبيت التطبيقات من Xconn Search (إعداد عادي مرة وحدة، بدون خيارات مطوّر). نسخة v0.4.0 نفسها تُثبّت من Downloader، والتحديثات اللي بعدها من داخل التطبيق.
 - **English:** From v0.4.0 the app checks Hassan's GitHub repo (`xcyberxconn-4k/xconn-search`) for updates on each launch, with a manual **التحديثات** (Updates) button in the header. When a newer release exists, a panel shows current/latest versions, release notes, and an **Update now** button with download progress, then opens the Android installer. The download URL is hard-locked to this repo's releases. The device may ask once to allow installs from Xconn Search (a normal setting, no developer options). v0.4.0 itself is installed via Downloader; later updates happen in-app.
+
+---
+
+## v0.4.1 — إصلاح ترويسة التلفزيون / TV header fix
+
+- **بالعربي:** زر **تفعيل خدمة التحويل** كان ممكن يختفي برا الشاشة على التلفزيون بسبب ازدحام الترويسة. في v0.4.1 الترويسة صارت صفين مضغوطين: الشعار والساعة فوق، وتحتَها أزرار **التحديثات** و**تفعيل خدمة التحويل** و**اشتراكات IPTV** بعرض متساوٍ ودايمًا ظاهرة وقابلة للوصول بالريموت. التحديث من داخل التطبيق من v0.4.0 أو من Downloader.
+- **English:** The **Enable tune service** button could overflow off-screen on TV due to header crowding. In v0.4.1 the TV header is a compact two rows: brand + clock on top, then **Updates**, **Enable tune service**, and **IPTV subscriptions** buttons at equal width, always visible and D-pad reachable. Update in-app from v0.4.0 or via Downloader.
