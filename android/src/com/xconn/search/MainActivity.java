@@ -20,9 +20,14 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.zip.GZIPInputStream;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.Collections;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private SetupServer setupServer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,7 +78,7 @@ public class MainActivity extends Activity {
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(60000);
                             conn.setInstanceFollowRedirects(false);
-                            conn.setRequestProperty("User-Agent", "XconnSearch/0.2.1 (Android TV)");
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.3.0 (Android TV)");
                             conn.setRequestProperty("Accept-Encoding", "gzip");
                             int code = conn.getResponseCode();
                             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -137,6 +142,64 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        /** Start the one-shot phone setup page; returns JSON {ip,port,pin} or {error}. */
+        @JavascriptInterface
+        public String startSetupServer() {
+            try {
+                if (setupServer != null) setupServer.stop();
+                setupServer = new SetupServer(new SetupServer.Callback() {
+                    @Override public void onSubscription(final Map<String, String> fields) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (webView == null) return;
+                                JSONObject obj = new JSONObject(fields);
+                                String js = "window.__xconnPhoneSub && window.__xconnPhoneSub("
+                                        + JSONObject.quote(obj.toString()) + ")";
+                                webView.evaluateJavascript(js, null);
+                            }
+                        });
+                    }
+                });
+                if (!setupServer.start()) {
+                    return new JSONObject().put("error", "port").toString();
+                }
+                JSONObject out = new JSONObject();
+                out.put("ip", deviceIp());
+                out.put("port", SetupServer.PORT);
+                out.put("pin", setupServer.getPin());
+                return out.toString();
+            } catch (Exception e) {
+                return "{\"error\":\"start\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public void stopSetupServer() {
+            if (setupServer != null) { setupServer.stop(); setupServer = null; }
+        }
+    }
+
+
+    private String deviceIp() {
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
+                    if (!addr.isLoopbackAddress() && addr.isSiteLocalAddress()
+                            && addr.getHostAddress().indexOf(':') < 0) {
+                        return addr.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (setupServer != null) { setupServer.stop(); setupServer = null; }
     }
 
     @Override
@@ -165,6 +228,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (setupServer != null) { setupServer.stop(); setupServer = null; }
         if (webView != null) {
             webView.destroy();
             webView = null;

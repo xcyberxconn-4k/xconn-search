@@ -34,6 +34,14 @@
 
 The search box uses only the built-in Arabic keyboard (`readonly` + `inputmode="none"` stops the system IME opening on top of it); physical keyboards still type. Subscription fields keep the system keyboard (they need URL/credential entry) with auto-scroll keeping the focused field visible (`adjustResize` + `scrollIntoView`). The subscription panel is now an overlay opened from the "اشتراكات IPTV" button on TV, and the compact TV layout now actually activates.
 
+### v0.3.0 — إضافة الاشتراك من الجوال (نسخ ولصق)
+
+بدل الكتابة بالريموت: من لوحة «اشتراكات IPTV» اضغط «📱 إضافة من الجوال»، وبيطلع على الشاشة رابط `http://<IP-الجهاز>:8282` ورمز PIN من ٤ أرقام. افتح الرابط في متصفح جوالك (نفس الشبكة)، الصق بيانات الاشتراك (Xtream أو M3U) مع رمز PIN، وبتوصل للجهاز وتبدأ الفهرسة مباشرة. أمانًا: الصفحة تشتغل فقط أثناء فتح اللوحة، وتقفل بعد الإرسال الناجح أو ١٠ دقائق أو إغلاق اللوحة/التطبيق، والبيانات ما تطلع برا الشبكة المحلية ولا تُسجَّل.
+
+### v0.3.0 — add subscription from phone (copy & paste)
+
+No more remote typing: in the IPTV subscriptions panel, tap "📱 إضافة من الجوال" and the TV shows `http://<device-ip>:8282` plus a 4-digit PIN. Open it in your phone browser (same network), paste the subscription (Xtream or M3U) with the PIN, and it lands on the device and starts indexing. Security: the page runs only while the panel is open, stops after a successful submit, after 10 minutes, or when the panel/app closes; credentials never leave the LAN and are never logged.
+
 ---
 
 ## English

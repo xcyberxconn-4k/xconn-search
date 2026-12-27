@@ -426,6 +426,10 @@
   html[data-hatch-target="tv"] .kb-key{height:38px}
   html[data-hatch-target="tv"] .chips{margin-top:8px}
   .sub-panel input{scroll-margin:120px}
+  .phone-setup{margin-top:14px;background:#101013;border:2px dashed var(--yellow);border-radius:18px;padding:18px;text-align:center}
+  .phone-setup .url{font-size:clamp(22px,3.4vw,38px);font-weight:900;direction:ltr;color:var(--yellow);word-break:break-all}
+  .phone-setup .pin{font-size:clamp(34px,5vw,56px);font-weight:900;letter-spacing:14px;color:#fff}
+  .phone-setup p{color:var(--muted);line-height:1.8;margin:8px 0}
 </style>
 </head>
 <body>
@@ -440,7 +444,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.2.1 — اشتراك IPTV حقيقي + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.3.0 — إضافة اشتراك من الجوال + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
@@ -504,7 +508,16 @@
     </div>
     <div class="sub-actions">
       <button type="button" class="btn primary" id="subAdd" data-focusable>إضافة وتحميل الاشتراك</button>
+      <button type="button" class="btn" id="phoneSetupBtn" data-focusable>📱 إضافة من الجوال (نسخ ولصق)</button>
       <span class="sub-status" id="subStatus" aria-live="polite"></span>
+    </div>
+    <div class="phone-setup" id="phoneSetup" hidden>
+      <p>افتح هالرابط في متصفح جوالك (لازم الجوال والجهاز على نفس الشبكة)، والصق بيانات اشتراكك هناك:</p>
+      <div class="url" id="phoneUrl" dir="ltr"></div>
+      <p>رمز PIN:</p>
+      <div class="pin" id="phonePin"></div>
+      <p>الصفحة تشتغل ١٠ دقائق بس وتقفل بعد الإرسال أو إغلاق هاللوحة.</p>
+      <button type="button" class="btn" id="phoneStopBtn" data-focusable>إيقاف صفحة الجوال</button>
     </div>
     <div class="sub-list" id="subList"></div>
   </section>
@@ -1150,10 +1163,64 @@
       if(!m3u){ setStatus("حط رابط قائمة M3U.", "err"); return; }
       sub = {mode:"m3u", name:name, m3u:m3u};
     }
-    subs.push(sub); saveSubs(); renderSubList();
     document.getElementById("subPass").value = "";
-    loadSub(subs.length-1);
+    addSubscription(sub);
   });
+
+  /* PHONE-SETUP-START */
+  function validatePhoneSub(d){
+    if(!d || typeof d !== "object") return null;
+    var name = String(d.name || "").trim() || ("اشتراك " + (subs.length+1));
+    if(d.mode === "m3u"){
+      var m3u = String(d.m3u || "").trim();
+      if(!m3u) return null;
+      return {mode:"m3u", name:name, m3u:m3u};
+    }
+    var server = String(d.server || "").trim();
+    var username = String(d.username || "").trim();
+    var password = String(d.password || "");
+    if(!server || !username || !password) return null;
+    if(!/^https?:\/\//i.test(server)) server = "http://" + server;
+    return {mode:"xtream", name:name, server:server, username:username, password:password};
+  }
+  /* PHONE-SETUP-END */
+  function addSubscription(sub){
+    subs.push(sub); saveSubs(); renderSubList();
+    loadSub(subs.length-1);
+  }
+  var phoneSetupEl = document.getElementById("phoneSetup");
+  function stopPhoneSetup(){
+    if(window.XconnNative && window.XconnNative.stopSetupServer)
+      try{ window.XconnNative.stopSetupServer(); }catch(e){}
+    phoneSetupEl.hidden = true;
+  }
+  document.getElementById("phoneSetupBtn").addEventListener("click", function(){
+    if(!(window.XconnNative && window.XconnNative.startSetupServer)){
+      setStatus("إضافة الجوال تشتغل داخل تطبيق الجهاز بس.", "err"); return;
+    }
+    var info;
+    try{ info = JSON.parse(window.XconnNative.startSetupServer()); }catch(e){ info = null; }
+    if(!info || info.error){
+      setStatus("ما قدرنا نشغّل صفحة الجوال — جرّب مرة ثانية.", "err"); return;
+    }
+    document.getElementById("phoneUrl").textContent =
+      "http://" + (info.ip || "IP-الجهاز") + ":" + info.port;
+    document.getElementById("phonePin").textContent = info.pin;
+    phoneSetupEl.hidden = false;
+    phoneSetupEl.scrollIntoView({block:"center", behavior:"smooth"});
+    setStatus("صفحة الجوال شغّالة — افتح الرابط من جوالك والصق الاشتراك.");
+  });
+  document.getElementById("phoneStopBtn").addEventListener("click", function(){
+    stopPhoneSetup(); setStatus("أوقفنا صفحة الجوال.");
+  });
+  window.__xconnPhoneSub = function(json){
+    var sub = null;
+    try{ sub = validatePhoneSub(JSON.parse(json)); }catch(e){}
+    stopPhoneSetup();
+    if(!sub){ setStatus("وصلت بيانات ناقصة من الجوال — حاول مرة ثانية.", "err"); return; }
+    setStatus("وصل الاشتراك من جوالك ✅ جارٍ تحميله…", "ok");
+    addSubscription(sub);
+  };
   subListEl.addEventListener("click", function(e){
     var del = e.target.closest("[data-sub-del]");
     var ref = e.target.closest("[data-sub-refresh]");
@@ -1205,7 +1272,7 @@
     subPanel.hidden = !open;
     subToggle.setAttribute("aria-expanded", String(open));
     if(open){ var f = document.getElementById("subName"); if(f) f.focus(); }
-    else subToggle.focus();
+    else { stopPhoneSetup(); subToggle.focus(); }
   }
   if(isTV) subPanel.hidden = true;
   else subToggle.setAttribute("aria-expanded","true");
