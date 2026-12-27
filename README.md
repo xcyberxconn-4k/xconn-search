@@ -180,6 +180,11 @@ Installs as a normal app from the device app store or an APK, **with no develope
 - **English:** **⚽ فريقي (My team)** header button: pick a favorite team (Saudi + international, or custom). An elegant next-match card appears on the home screen with teams, competition, Saudi kickoff time, Arabic countdown, and the broadcasting channel **from your own IPTV subscription** (sports-channel matching such as SSC/beIN/Thmanyah plus your provider's EPG via `get_short_epg` near kickoff) — tap to play, all in one app. A slim banner appears within 15 minutes of kickoff or while live. Fixtures from TheSportsDB, cached locally for offline use. **Remote:** logical D-pad navigation everywhere (header, search, panels, team picker), always-visible focus ring, modal focus trap inside open panels, scroll-into-view on focus, and Back closes panels instead of exiting — no mouse mode needed. No developer options.
 
 
+## v0.5.4 — التشخيص مخفي خلف زر / Diagnostics hidden behind a button
+
+- **بالعربي:** نصوص التشخيص (آخر إضافة من الجوال وآخر تحويل قناة) ما عاد تظهر في لوحة الاشتراكات من نفسها وتشوّه الشاشة. صارت مخفية خلف زر صغير **«التشخيص»** أسفل اللوحة: ما تظهر إلا إذا وقفت على الزر بالريموت وضغطت OK، وضغطة ثانية تخفيها، وكل ما فتحت اللوحة ترجع مخفية. جمع بيانات التشخيص نفسه ما تغيّر. حدّث من داخل التطبيق أو Downloader. بدون خيارات مطوّر.
+- **English:** Diagnostic text (last phone setup and last channel tune) no longer shows by itself in the subscriptions panel and clutters the screen. It is hidden behind a small **«التشخيص» (Diagnostics)** button at the bottom of the panel: it only appears when you focus the button with the remote and press OK, a second press hides it, and reopening the panel hides it again. Diagnostic data collection is unchanged. Update in-app or via Downloader. No developer options.
+
 ## v0.5.3 — إصلاح لاق الريموت / Remote lag fix
 
 - **بالعربي:** الريموت صار يستجيب فورًا بدون لاق: مواقع العناصر تُحسب مرة وتُخزّن مؤقتًا بدل إعادة حسابها مع كل ضغطة، التمرير فوري بدون أنيميشن يتراكم مع الضغط السريع، مهلة منع التكرار قلّت من 180 إلى 60 مللي ثانية حتى ما تنأكل الضغطات السريعة، ونتائج الاشتراك المعروضة محدودة بـ ٦٠ بطاقة (مع إظهار العدد الكلي) حتى ما تثقل الشاشة. حدّث من داخل التطبيق أو Downloader. بدون خيارات مطوّر.

@@ -537,7 +537,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.3 — ريموت سريع بدون لاق + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.5.4 — تشخيص مخفي خلف زر + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
@@ -650,8 +650,13 @@
       <p>الصفحة تشتغل ١٠ دقائق بس وتقفل بعد الإرسال أو إغلاق هاللوحة.</p>
       <button type="button" class="btn" id="phoneStopBtn" data-focusable>إيقاف صفحة الجوال</button>
     </div>
-    <div class="tune-diag" id="phoneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
-    <div class="tune-diag" id="tuneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
+    <div class="sub-actions" style="margin-top:14px">
+      <button type="button" class="btn" id="diagToggle" data-focusable aria-expanded="false" aria-controls="diagBox">التشخيص ▸</button>
+    </div>
+    <div id="diagBox" hidden>
+      <div class="tune-diag" id="phoneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
+      <div class="tune-diag" id="tuneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
+    </div>
     <div class="sub-list" id="subList"></div>
   </section>
 
@@ -1767,7 +1772,7 @@
       server:!!(d&&d.server), username:!!(d&&d.username), password:!!(d&&d.password),
       m3u:!!(d&&d.m3u), validation:sub?"ok":"rejected"});
     stopPhoneSetup();
-    if(!sub){ setStatus("وصلت بيانات ناقصة من الجوال — شوف التشخيص تحت وحاول مرة ثانية.", "err"); return; }
+    if(!sub){ setStatus("وصلت بيانات ناقصة من الجوال — اضغط زر «التشخيص» وحاول مرة ثانية.", "err"); return; }
     sub.fromPhone = true;
     setStatus("وصل الاشتراك من جوالك ✅ جارٍ تحميله…", "ok");
     addSubscription(sub);
@@ -1826,9 +1831,27 @@
     try{ if(window.XconnNative && XconnNative.lastTuneDiagnostic) d=XconnNative.lastTuneDiagnostic()||""; }catch(e){}
     el.textContent = d ? ("تشخيص آخر تحويل قناة:\n"+d) : "";
   }
+  /* v0.5.4: diagnostics hidden unless OK pressed on «التشخيص» button */
+  var diagToggle = document.getElementById("diagToggle");
+  var diagBox = document.getElementById("diagBox");
+  if(diagToggle && diagBox){
+    diagToggle.addEventListener("click", function(){
+      var open = diagBox.hidden;
+      diagBox.hidden = !open;
+      diagToggle.setAttribute("aria-expanded", String(open));
+      diagToggle.textContent = open ? "التشخيص ▾" : "التشخيص ▸";
+      if(open){ refreshTuneDiag(); phoneDiagRender(); }
+      if(typeof invalidateNavCache === "function") invalidateNavCache();
+    });
+  }
   function setSubPanel(open){
     subPanel.hidden = !open;
-    if(open) refreshTuneDiag();
+    if(open){
+      /* diagnostics stay hidden until OK on «التشخيص» */
+      if(diagBox){ diagBox.hidden = true; }
+      if(diagToggle){ diagToggle.setAttribute("aria-expanded","false"); diagToggle.textContent = "التشخيص ▸"; }
+      refreshTuneDiag();
+    }
     subToggle.setAttribute("aria-expanded", String(open));
     if(open){ var f = document.getElementById("subName"); if(f) f.focus(); }
     else { stopPhoneSetup(); subToggle.focus(); }
@@ -1862,7 +1885,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.3-prototype";
+    return "0.5.4-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
