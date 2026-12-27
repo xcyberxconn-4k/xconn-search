@@ -27,6 +27,14 @@
 
 
 
+### v0.6.9 — اللوجو النهائي بالشعار الكامل
+
+اللوجو المبهر نفسه بعد ملاحظة حسن على الشعار: صار مكتوبًا تحت الاسم **Search. Stream. Matches Today. Everything.** حتى يشمل مباريات اليوم (`assets/logo_final2.png`، 1280×720). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب العدسة بكل كثافات mipmap. هذي النسخة الوحيدة اللي تُنشر من سلسلة اللوجو (v0.6.6–v0.6.8 ما نُشرت إصداراتها).
+
+### v0.6.9 — final logo with full tagline
+
+The same wow logo after Hassan's tagline note: it now reads **Search. Stream. Matches Today. Everything.** under the name, so it covers today's matches too (`assets/logo_final2.png`, 1280x720). Installed as the banner at all densities (160x90 to 640x360) and as an icon cropped from the lens center at all mipmap densities. This is the only release published from the logo series (v0.6.6-v0.6.8 releases were not published).
+
 ### v0.6.8 — اللوجو المبهر النهائي
 
 اللوجو النهائي المبهر اللي اعتمده حسن بحماس: مكبرة ذهبية زجاجية بانعكاس وإضاءة سينمائية لامّة كل شيء حولها وداخلها — منصات ومباريات وساتلايت وأفلام وقنوات، بدون تركيز على مصدر واحد (`assets/logo_final.png`، 1280×720). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب العدسة بكل كثافات mipmap. هذي النسخة تحل محل v0.6.6 و v0.6.7 اللي ما نُشرت إصداراتهما.
