@@ -36,6 +36,14 @@
 Device test: toast claimed channel 105 switched but it never changed — shell reported success while keys never landed. v0.4.3: strict success (exit 0, both streams empty), spaced attempts (digits+OK, digits+ENTER after longer settle, numpad, `input keyboard text`, InputManager inject with keyboard source), honest toasts, and last-attempt diagnostic (method + exit codes) shown at the bottom of the IPTV subscriptions panel for screenshots. TvView layer remains first.
 
 
+### v0.4.7 — فهرسة Xtream عبر player_api.php
+
+تشخيص الجهاز: كل صيغ `get.php` ردّت HTTP 403 لكن `player_api.php` قبل البيانات (والاشتراك ينتهي 2026-12-27). v0.4.7 تفهرس اشتراكات Xtream من الـ API مباشرة أولًا: دخول + فئات وقنوات مباشرة وأفلام ومسلسلات (`get_live_streams`/`get_vod_streams`/`get_series`)، وروابط تشغيل `/live|movie|series/...`، وتاريخ انتهاء الاشتراك يظهر بالعربي في قائمة الاشتراكات ورسالة التحميل. سلسلة `get.php` تبقى بديلًا إذا فشل الـ API. التشخيص يسجل كل محاولة بدون بيانات دخول.
+
+### v0.4.7 — Xtream indexing via player_api.php
+
+Device diagnostic: every `get.php` variant returned HTTP 403 but `player_api.php` accepted the credentials (subscription expiring 2026-12-27). v0.4.7 indexes Xtream subscriptions via the API first: auth + categories and live/VOD/series (`get_live_streams`/`get_vod_streams`/`get_series`), playable `/live|movie|series/...` URLs, and the subscription expiry shown in Arabic in the subscription list and load message. The `get.php` chain remains as fallback if the API fails. Diagnostics record every attempt without credentials.
+
 ### v0.4.6 — تجاوز رفض 403 من سيرفر IPTV
 
 تشخيص الجهاز: البيانات وصلت وصحيحة الشكل لكن السيرفر رد HTTP 403 على القائمة. v0.4.6 تجرّب سلسلة بدائل وتوقف عند أول قائمة ناجحة: `m3u_plus/ts` بهوية TiviMate، ثم `m3u_plus/m3u8` بهوية VLC، ثم `m3u/ts` بهوية Smarters، ثم الرابط الأصلي الملصوق كما هو إن وُجد. روابط M3U المباشرة تدوّر الهوية عند 403. وإذا فشل الكل، فحص `player_api.php` يفرّق بين بيانات غلط/اشتراك منتهي وبين سيرفر يرفض القائمة رغم صحة البيانات. التشخيص أسفل لوحة الاشتراكات يسجل كل محاولة ونتيجتها — بدون أي قيم أو بيانات دخول.

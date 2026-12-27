@@ -474,7 +474,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.4.6 — تجاوز رفض 403 من سيرفر IPTV + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.7 — فهرسة IPTV عبر player_api + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
@@ -1232,6 +1232,53 @@
     return base + "/player_api.php?username=" + encodeURIComponent(n.username||sub.username||"")
       + "&password=" + encodeURIComponent(n.password||sub.password||"");
   }
+
+  function xtreamApiUrl(sub, action){
+    return xtreamAuthUrl(sub) + (action ? "&action=" + action : "");
+  }
+  function xtreamStreamUrl(sub, kind, id, ext){
+    var n = normalizeSub(sub.server, sub.username, sub.password);
+    var base = (n.server || String(sub.server||"")).replace(/\/+$/,"");
+    ext = String(ext || (kind === "live" ? "ts" : "mp4")).replace(/^\./,"");
+    return base + "/" + kind + "/" + encodeURIComponent(n.username||sub.username||"")
+      + "/" + encodeURIComponent(n.password||sub.password||"")
+      + "/" + encodeURIComponent(String(id)) + "." + ext;
+  }
+  /* XTREAM-API-START */
+  // player_api.php indexing: some panels 403 get.php but serve the API fine.
+  function parseXtreamApi(live, vod, series, cats, sub, idPrefix){
+    cats = cats || {};
+    var out = [];
+    function add(list, kind, idKey, label, liveFlag){
+      if(!Array.isArray(list)) return;
+      for(var i=0;i<list.length && out.length<30000;i++){
+        var it = list[i] || {};
+        var id = it[idKey];
+        if(id === undefined || id === null || id === "") continue;
+        var cat = (cats[kind] && cats[kind][String(it.category_id)]) || label;
+        out.push({src:"real", id:idPrefix+"-"+out.length,
+          title:String(it.name || it.title || "بدون اسم"), group:cat,
+          logo:String(it.stream_icon || it.cover || ""), subName:sub.name,
+          url:xtreamStreamUrl(sub, kind, id, it.container_extension),
+          h:260, kw:cat, meta:cat, type:label, quality:"", live:!!liveFlag});
+      }
+    }
+    add(live, "live", "stream_id", "قنوات مباشرة", true);
+    add(vod, "movie", "stream_id", "أفلام", false);
+    add(series, "series", "series_id", "مسلسلات", false);
+    return out;
+  }
+  function parseXtreamCats(json){
+    var map = {};
+    try{
+      var list = JSON.parse(json);
+      if(Array.isArray(list)) list.forEach(function(c){
+        if(c && c.category_id !== undefined) map[String(c.category_id)] = String(c.category_name || "");
+      });
+    }catch(e){}
+    return map;
+  }
+  /* XTREAM-API-END */
   // 403 fallback chain: panels filter by UA and/or type+output combo.
   function playlistVariants(sub){
     if(sub.mode !== "xtream"){
@@ -1269,7 +1316,8 @@
     subListEl.innerHTML = subs.map(function(sub, i){
       var count = realEntries.filter(function(it){ return it.subIdx === i; }).length;
       return '<div class="sub-item"><b>'+esc(sub.name)+'</b>'
-        + '<span class="meta">'+(sub.mode==="xtream" ? "Xtream" : "M3U")+' · '+count+' عنصر مفهرس</span>'
+        + '<span class="meta">'+(sub.mode==="xtream" ? "Xtream" : "M3U")+' · '+count+' عنصر مفهرس'
+        + (sub.expiry ? ' · الاشتراك ينتهي: '+esc(sub.expiry) : '')+'</span>'
         + '<span class="sp"></span>'
         + '<button type="button" data-focusable data-sub-refresh="'+i+'">تحديث</button>'
         + '<button type="button" data-focusable data-sub-del="'+i+'">حذف</button></div>';
@@ -1290,7 +1338,9 @@
     var variants = playlistVariants(sub);
     var attempts = [];
     function finishOk(payload, variantName){
-      var entries = parseM3U(payload, sub.name, "s"+i);
+      finishOkEntries(parseM3U(payload, sub.name, "s"+i), variantName);
+    }
+    function finishOkEntries(entries, variantName){
       attempts.push({variant:variantName, result:"ok", entries:entries.length});
       phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"ok",
         variant:variantName, entries:entries.length, attempts:attempts});
@@ -1299,6 +1349,7 @@
       rebuildReal(); renderSubList(); render();
       setStatus(entries.length
         ? "تم تحميل «" + sub.name + "»: " + entries.length + " قناة/فيلم/مسلسل — ابحث من خانة البحث فوق."
+          + (sub.expiry ? " الاشتراك ينتهي بتاريخ " + sub.expiry + "." : "")
         : "تم التحميل لكن ما لقينا عناصر في «" + sub.name + "» — تأكد من البيانات.",
         entries.length ? "ok" : "err");
       if(done) done();
@@ -1332,7 +1383,7 @@
         finishErr(lastErr, auth);
       });
     }
-    (function attempt(k){
+    function playlistAttempt(k){
       if(k >= variants.length){ authProbe(attempts.length ? attempts[attempts.length-1].detail || "HTTP 403" : "HTTP 403"); return; }
       var v = variants[k];
       fetchTextUa(v.url, v.ua, function(ok, payload){
@@ -1345,9 +1396,58 @@
         if(sub.mode !== "xtream" && !ok && !/HTTP 40[13]/.test(String(payload))){
           finishErr(payload); return;
         }
-        attempt(k+1);
+        playlistAttempt(k+1);
       });
-    })(0);
+    }
+    // Xtream primary: player_api.php (get.php is 403 on some panels).
+    function apiAttempt(){
+      var UA = "TiviMate/4.7.0";
+      fetchTextUa(xtreamApiUrl(sub, ""), UA, function(ok, payload){
+        var auth = "unknown", expiry = "";
+        if(ok){
+          try{
+            var ui = (JSON.parse(payload) || {}).user_info;
+            if(ui){
+              auth = (ui.auth === 1 || ui.auth === "1") ? "ok" : "failed";
+              if(ui.exp_date) expiry = new Date(+ui.exp_date * 1000).toISOString().slice(0,10);
+            }
+          }catch(e){}
+        }
+        attempts.push({variant:"player_api-auth", result:auth, expiry:expiry || undefined,
+          detail:ok ? undefined : String(payload).slice(0,80)});
+        if(expiry){ sub.expiry = expiry; saveSubs(); renderSubList(); }
+        if(auth === "failed"){ finishErr("رفض السيرفر بيانات الدخول", "failed"); return; }
+        var kinds = [
+          {key:"live", cats:"get_live_categories", streams:"get_live_streams"},
+          {key:"movie", cats:"get_vod_categories", streams:"get_vod_streams"},
+          {key:"series", cats:"get_series_categories", streams:"get_series"}
+        ];
+        var cats = {}, data = {};
+        (function nextKind(k){
+          if(k >= kinds.length){
+            var entries = parseXtreamApi(data.live, data.movie, data.series, cats, sub, "s"+i);
+            if(entries.length){ finishOkEntries(entries, "player_api"); }
+            else playlistAttempt(0);
+            return;
+          }
+          var kind = kinds[k];
+          fetchTextUa(xtreamApiUrl(sub, kind.cats), UA, function(okC, payC){
+            cats[kind.key] = okC ? parseXtreamCats(payC) : {};
+            fetchTextUa(xtreamApiUrl(sub, kind.streams), UA, function(okS, payS){
+              var list = null;
+              if(okS){ try{ list = JSON.parse(payS); }catch(e){} }
+              data[kind.key] = Array.isArray(list) ? list : null;
+              attempts.push({variant:"player_api-"+kind.streams,
+                result:data[kind.key] ? "ok" : "error",
+                entries:data[kind.key] ? data[kind.key].length : undefined,
+                detail:data[kind.key] ? undefined : (okS ? "bad-json" : String(payS).slice(0,80))});
+              nextKind(k+1);
+            });
+          });
+        })(0);
+      });
+    }
+    if(sub.mode === "xtream") apiAttempt(); else playlistAttempt(0);
   }
   function loadAllSubs(){
     var i = 0;
@@ -1528,7 +1628,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.4.6-prototype";
+    return "0.4.7-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
