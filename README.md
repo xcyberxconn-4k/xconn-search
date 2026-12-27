@@ -27,6 +27,14 @@
 
 
 
+### v0.4.3 — تحويل قنوات صادق + محاولات متعددة + تشخيص
+
+تجربة الجهاز: الرسالة قالت «حوّلنا على قناة 105» لكن القناة ما تغيّرت — أمر shell أبلغ نجاحًا والأزرار ما وصلت. v0.4.3: نجاح صارم (خروج 0 وبدون أي مخرجات)، محاولات متباعدة (أرقام+OK، أرقام+ENTER بعد انتظار أطول، numpad، `input keyboard text`، حقن InputManager بمصدر لوحة مفاتيح)، ورسالة صادقة: «أرسلنا رقم القناة» أو «السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع». تشخيص آخر محاولة (الطريقة وأكواد الخروج) يظهر أسفل لوحة اشتراكات IPTV للتصوير. طبقة TvView الرسمية تبقى أولًا.
+
+### v0.4.3 — honest tuning, multiple attempts, diagnostics
+
+Device test: toast claimed channel 105 switched but it never changed — shell reported success while keys never landed. v0.4.3: strict success (exit 0, both streams empty), spaced attempts (digits+OK, digits+ENTER after longer settle, numpad, `input keyboard text`, InputManager inject with keyboard source), honest toasts, and last-attempt diagnostic (method + exit codes) shown at the bottom of the IPTV subscriptions panel for screenshots. TvView layer remains first.
+
 ### v0.3.2 — تحويل القناة فعليًا (خدمة إمكانية وصول + طبقات احتياطية)
 
 تجربة v0.3.1 على الجهاز: LiveTV/DVBPlay يفتح لكنه يتجاهل رقم القناة ويرجع لآخر قناة. أندرويد ما يعطي تطبيقًا عاديًا أي طريقة رسمية لحقن أزرار ريموت داخل تطبيق ثاني، فنسخة v0.3.2 تجرّب طبقات بالترتيب:

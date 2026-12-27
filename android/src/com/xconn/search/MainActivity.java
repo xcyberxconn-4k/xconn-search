@@ -256,6 +256,9 @@ public class MainActivity extends Activity {
         public boolean accessibilityEnabled() { return isTuneServiceEnabled(); }
 
         @JavascriptInterface
+        public String lastTuneDiagnostic() { return KeyInjector.diagnostic(MainActivity.this); }
+
+        @JavascriptInterface
         public void openAccessibilitySettings() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
@@ -668,7 +671,19 @@ public class MainActivity extends Activity {
                     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                         @Override public void run() {
                             if (!KeyInjector.sequenceDone) {
-                                KeyInjector.sendChannelKeys(MainActivity.this, number, null);
+                                KeyInjector.sendChannelKeys(MainActivity.this, number,
+                                    new KeyInjector.Done() {
+                                        @Override public void onDone(final boolean ok, String diag) {
+                                            runOnUiThread(new Runnable() {
+                                                @Override public void run() {
+                                                    Toast.makeText(MainActivity.this,
+                                                        ok ? "أرسلنا رقم القناة " + number + " — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
+                                                           : "فتحنا LiveTV/DVBPlay بس السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع",
+                                                        Toast.LENGTH_LONG).show();
+                                                }
+                                            });
+                                        }
+                                    });
                             }
                         }
                     }, 3000);

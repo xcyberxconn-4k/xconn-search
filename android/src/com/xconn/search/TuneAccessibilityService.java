@@ -33,14 +33,13 @@ public class TuneAccessibilityService extends AccessibilityService {
                 if (KeyInjector.sequenceDone) return;
                 KeyInjector.sendChannelKeys(TuneAccessibilityService.this, channel,
                         new KeyInjector.Done() {
-                            @Override public void onDone(final String method) {
+                            @Override public void onDone(final boolean ok, String diag) {
                                 new android.os.Handler(getMainLooper()).post(new Runnable() {
                                     @Override public void run() {
                                         Toast.makeText(TuneAccessibilityService.this,
-                                                "none".equals(method)
-                                                    ? "فتح تطبيق القنوات — التحويل للرقم غير متاح على هذا السوفتوير"
-                                                    : "حوّلنا على قناة " + channel,
-                                                Toast.LENGTH_SHORT).show();
+                                                ok ? "أرسلنا رقم القناة " + channel + " — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
+                                                   : "فتحنا LiveTV/DVBPlay بس السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع",
+                                                Toast.LENGTH_LONG).show();
                                     }
                                 });
                             }
