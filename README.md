@@ -27,6 +27,18 @@
 
 
 
+### v0.6.2 — فرقي بدون لاق + خاص بأجهزة Xconn و Aceconn
+
+لوحة «فرقي» كانت تلق أول دقيقة أو دقيقتين عند فتحها ثم تصير سلسة — السبب تحميل المباريات ومطابقة القناة الناقلة من آلاف عناصر الاشتراك على نفس خيط الواجهة. v0.6.2: اللوحة تفتح فورًا، مطابقة القنوات صارت مجزأة غير حاجبة (فريق كل نبضة) ومن مجموعة قنوات حية/رياضية مختصرة بدل كل العناصر، إعادة رسم الرئيسية مدمجة ومؤجلة لين تقفل اللوحة، جلب المباريات متدرج وينتخطى الكاش الطازج (أقل من ٦ ساعات)، وبحث دليل البرامج ينتظر إغلاق اللوحة.
+
+وقفل جهاز مثل XconnTube: التطبيق خاص بأجهزة **Xconn** و **Aceconn** — فحص أصلي لبيانات الجهاز (المصنّع/العلامة/الموديل) أو وجود حزمة القنوات `com.excellence.osd.gulf` أو تطبيق LiveTV/DVBPlay، وغيرها تطلع شاشة «هذا التطبيق خاص بأجهزة Xconn و Aceconn». التثبيتات الحالية اللي عندها اشتراك أو فرق محفوظة مستثناة (ما تنقفل على العملاء)، وأي خطأ في الفحص يفتح التطبيق بدل ما يقفله.
+
+### v0.6.2 — team picker without lag + Xconn/Aceconn devices only
+
+The «فرقي» panel lagged for a minute or two on first open, then went smooth — fixture loading and broadcasting-channel matching over thousands of subscription entries ran on the UI thread. v0.6.2: the panel opens instantly, channel matching is chunked async (one team per tick) over a live/sports candidate subset instead of every entry, home re-renders are coalesced and deferred until the panel closes, fixture fetches are staggered and skip a fresh (<6h) cache, and EPG lookup waits for the panel to close.
+
+Plus a device gate like XconnTube: the app is for **Xconn** and **Aceconn** devices only — a native check of Build manufacturer/brand/model/device, the DVB package `com.excellence.osd.gulf`, or a LiveTV/DVBPlay app; anything else gets a full-screen «هذا التطبيق خاص بأجهزة Xconn و Aceconn» lock. Existing installs with a saved subscription or teams are grandfathered (customers never locked out), and any check error fails open.
+
 ### v0.4.3 — تحويل قنوات صادق + محاولات متعددة + تشخيص
 
 تجربة الجهاز: الرسالة قالت «حوّلنا على قناة 105» لكن القناة ما تغيّرت — أمر shell أبلغ نجاحًا والأزرار ما وصلت. v0.4.3: نجاح صارم (خروج 0 وبدون أي مخرجات)، محاولات متباعدة (أرقام+OK، أرقام+ENTER بعد انتظار أطول، numpad، `input keyboard text`، حقن InputManager بمصدر لوحة مفاتيح)، ورسالة صادقة: «أرسلنا رقم القناة» أو «السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع». تشخيص آخر محاولة (الطريقة وأكواد الخروج) يظهر أسفل لوحة اشتراكات IPTV للتصوير. طبقة TvView الرسمية تبقى أولًا.

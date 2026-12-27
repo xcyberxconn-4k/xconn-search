@@ -86,6 +86,47 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setEditing(final boolean editing) { editingText = editing; }
 
+        /**
+         * v0.6.2 device gate: "allow:<reason>" for Xconn/Aceconn receivers,
+         * "block" otherwise. Allow when Build fields carry a marker, the
+         * DVB package com.excellence.osd.gulf is installed, or a LiveTV /
+         * DVBPlay app is present. Fail-open on any exception.
+         * Grandfathering (saved subscription/teams) is handled in the page.
+         */
+        @JavascriptInterface
+        public String deviceGateStatus() {
+            try {
+                if (DeviceGate.matchesBuild(Build.MANUFACTURER, Build.BRAND,
+                        Build.MODEL, Build.DEVICE, Build.PRODUCT)) {
+                    return "allow:build";
+                }
+                PackageManager pm = getPackageManager();
+                try {
+                    pm.getPackageInfo(DeviceGate.DVB_PACKAGE, 0);
+                    return "allow:dvb-package";
+                } catch (PackageManager.NameNotFoundException ignored) {}
+                String[] cats = {"android.intent.category.LEANBACK_LAUNCHER",
+                                 "android.intent.category.LAUNCHER"};
+                for (String cat : cats) {
+                    Intent intent = new Intent(Intent.ACTION_MAIN);
+                    intent.addCategory(cat);
+                    List<ResolveInfo> apps = pm.queryIntentActivities(intent, 0);
+                    if (apps == null) continue;
+                    for (ResolveInfo ri : apps) {
+                        try {
+                            CharSequence label = ri.loadLabel(pm);
+                            if (label != null && DeviceGate.isDvbLabel(label.toString())) {
+                                return "allow:dvb-app";
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                }
+                return "block";
+            } catch (Exception e) {
+                return "allow:error"; /* fail-open, never lock out customers */
+            }
+        }
+
         /* v0.5.5: page asks for the IME only after OK on a form field */
         @JavascriptInterface
         public void showKeyboard() {
