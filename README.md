@@ -27,6 +27,14 @@
 
 
 
+### v0.8.2 — تنقّل بالبطاقات: OK للدخول ورجوع للخروج
+
+بطلب حسن تغيّر نموذج التركيز: الأسهم تتنقّل بين **البطاقات كاملة** (بطاقات المباريات وبطاقات البوسترات) والبطاقة المختارة عليها إطار ذهبي **يومض**، والأزرار داخل البطاقة (القناة الناقلة / زر الفتح) ما توصلها الأسهم مباشرة. ضغطة **OK** تدخّلك داخل البطاقة فتتحرك الأسهم بين عناصرها، وزر **الرجوع/Exit** يطلّعك منها ويرجع التنقّل بين البطاقات للانتقال للبطاقة اللي بعدها. وانحذف سطر اسم المنصة الثاني (العربي تحت الشعار الإنجليزي) نهائيًا، وترويسة بطاقة المباراة صارت سطرًا واحدًا نظيفًا: البطولة والوقت فقط.
+
+### v0.8.2 — card focus model: OK to enter, Back to exit
+
+Per Hassan, focus now moves between **whole cards** (match cards and poster cards) with a gold **pulsing** frame on the selected card; inner buttons (broadcasting channel / open action) are not arrow-reachable. **OK** enters the card so arrows move inside it; **Back/Exit** leaves it and card-level navigation resumes to the next card. The duplicate platform subtitle name line (Arabic under the English logo) is removed entirely, and the match-card header is one clean line: competition and time only.
+
 ### v0.8.1 — تلميع التصميم الذهبي
 
 من فيديو حسن بعد التصميم الجديد: اسم المنصة كان يتكرر في البطاقة (TOD TOD / Shahid Shahid) فصار الاسم مرة وحدة، وشريط البحث السفلي صار سطرًا واحدًا بدون تكرار أو كسر، وترويسة بطاقة المباراة (البطولة والتاريخ) سطر واحد بنقاط حذف بدون تداخل أو قصّ غريب، والنص المتحرك صار يتحرك فقط على زر القناة الناقلة المركّز عليه ومقصوصًا داخله (أسماء الفرق وعناوين البطاقات ثابتة)، وصفوف البوسترات صار ارتفاع بطاقاتها ثابتًا والتركيز إطار ذهبي فقط بدون قفزة عمودية.

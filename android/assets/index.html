@@ -884,6 +884,30 @@
   #results .card:focus{transform:none !important}
   #results .plat-card .plat-main{display:flex;flex-direction:column;gap:6px;min-width:0}
   #results .plat-query{white-space:normal}
+
+  /* ---------- v0.8.2 card focus model (Hassan) ----------
+     Arrows move between WHOLE cards; selected card gets a gold
+     pulsing frame. Inner buttons are NOT arrow-reachable until OK
+     enters the card; Back/Exit leaves it. */
+  [data-card]{position:relative;outline:none}
+  @keyframes cardPulse{
+    0%,100%{box-shadow:0 0 0 2px rgba(242,193,78,.55),0 0 10px rgba(242,193,78,.25)}
+    50%{box-shadow:0 0 0 4px rgba(255,210,62,1),0 0 26px rgba(242,193,78,.75)}}
+  [data-card]:focus{border-color:var(--gold2) !important;
+    animation:cardPulse 1.15s ease-in-out infinite}
+  [data-card].card-entered{border-color:var(--gold2) !important;
+    box-shadow:0 0 0 3px rgba(242,193,78,.9),0 0 22px rgba(242,193,78,.5);
+    animation:none}
+  [data-card] [data-inner]:focus{outline:3px solid #ffd23e;outline-offset:1px}
+  button.action{border:0;font:inherit;cursor:pointer;width:100%}
+  /* today match header: one clean line like home match cards */
+  .today-match .mc-top{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+  .today-match .mc-comp{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-match .mc-when{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:end}
+  .today-match .mc-team{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-match .mc-count,.today-match .mc-ch-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(prefers-reduced-motion:reduce){[data-card]:focus{animation:none;
+    box-shadow:0 0 0 4px rgba(255,210,62,1)}}
 </style>
 </head>
 <body>
@@ -898,7 +922,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.1 — تلميع التصميم الذهبي + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.2 — تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1285,7 +1309,7 @@
     var src = SOURCES[it.src];
     if(it.src === "real"){
       var rt = it.title.length > 34 ? it.title.slice(0,34)+"…" : it.title;
-      return '<button type="button" class="card" data-focusable data-stream-id="'+it.id+'" data-open="'+esc(it.title)+'" data-src="real" data-h="'+it.h+'" data-sub="'+esc(it.subName+(it.group?" · "+it.group:""))+'">'
+      return '<article class="card" data-card tabindex="0" data-focusable data-stream-id="'+it.id+'" data-open="'+esc(it.title)+'" data-src="real" data-h="'+it.h+'" data-sub="'+esc(it.subName+(it.group?" · "+it.group:""))+'">'
         + '<span class="poster" style="--h:'+it.h+'"><span class="poster-title">'+esc(rt)+'</span>'
         +   '<span class="play-ring">'+PLAY+'</span></span>'
         + '<span class="card-body">'
@@ -1294,12 +1318,12 @@
         +   '<span class="badges"><span class="b real">اشتراكك</span>'
         +     (it.group ? '<span class="b">'+esc(it.group)+'</span>' : '')
         +   '</span>'
-        +   '<span class="action">'+PLAY+src.action+'</span>'
-        + '</span></button>';
+         +   '<button type="button" class="action" data-inner data-focusable>'+PLAY+src.action+'</button>'
+        + '</span></article>';
     }
     if(it.src === "sat"){
       var numSat = it.numSat || it.num, numAll = it.numAll || it.num;
-      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-num="'+esc(numAll)+'" data-h="'+it.h+'" data-sub="رقمها في قائمة '+esc(it.satName)+' '+esc(numSat)+' · رقمها في كل الأقمار '+esc(numAll)+' · الآن: '+esc(it.now)+'">'
+      return '<article class="card sat-card" data-card tabindex="0" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-num="'+esc(numAll)+'" data-h="'+it.h+'" data-sub="رقمها في قائمة '+esc(it.satName)+' '+esc(numSat)+' · رقمها في كل الأقمار '+esc(numAll)+' · الآن: '+esc(it.now)+'">'
         + '<span class="sat-num" style="--h:'+it.h+'">'
         +   '<span class="num-label">قائمة '+esc(it.satName)+'</span><span class="num">'+esc(numSat)+'</span>'
         +   '<span class="num-label">كل الأقمار</span><span class="num">'+esc(numAll)+'</span></span>'
@@ -1309,11 +1333,11 @@
         +   '<span class="epg-bar"><i style="width:'+it.prog+'%"></i></span>'
         +   '<span class="epg">التالي: '+esc(it.next)+'</span>'
         +   '<span class="badges"><span class="b src-sat">ساتلايت</span><span class="b q">'+esc(it.quality)+'</span></span>'
-        +   '<span class="action">'+PLAY+src.action+'</span>'
-        + '</span></button>';
+         +   '<button type="button" class="action" data-inner data-focusable>'+PLAY+src.action+'</button>'
+        + '</span></article>';
     }
     var shortTitle = it.title.length > 34 ? it.title.slice(0,34)+"…" : it.title;
-    return '<button type="button" class="card" data-focusable data-open="'+esc(it.title)+'" data-search="'+esc(it.searchQ||it.title)+'" data-src="'+it.src+'" data-h="'+it.h+'" data-sub="'+esc(it.meta||"")+'">'
+    return '<article class="card" data-card tabindex="0" data-focusable data-open="'+esc(it.title)+'" data-search="'+esc(it.searchQ||it.title)+'" data-src="'+it.src+'" data-h="'+it.h+'" data-sub="'+esc(it.meta||"")+'">'
       + '<span class="poster" style="--h:'+it.h+'"><span class="poster-title">'+esc(shortTitle)+'</span>'
       +   '<span class="play-ring">'+PLAY+'</span></span>'
       + '<span class="card-body">'
@@ -1325,22 +1349,18 @@
       +     (it.type ? '<span class="b">'+esc(it.type)+'</span>' : '')
       +     '<span class="b q">'+esc(it.quality)+'</span>'
       +   '</span>'
-      +   '<span class="action">'+PLAY+src.action+'</span>'
-      + '</span></button>';
+       +   '<button type="button" class="action" data-inner data-focusable>'+PLAY+src.action+'</button>'
+      + '</span></article>';
   }
 
   function platHTML(p){
     var q = state.q.trim();
-    var line = q
-      ? 'ابحث عن <b>«'+esc(q)+'»</b> داخل '+esc(p.ar)
-      : 'افتح '+esc(p.ar)+' وابحث من داخله';
-    return '<button type="button" class="card plat-card" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-plat="'+esc(p.name)+'" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
+    return '<article class="card plat-card" data-card tabindex="0" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-plat="'+esc(p.name)+'" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
       + '<span class="plat-logo" style="--brand:'+p.color+'">'+esc(p.name)+'</span>'
       + '<span class="plat-main">'
-      +   '<span class="plat-query">'+line+'</span>'
       +   '<span class="badges"><span class="b src-plat">منصة بث</span><span class="b">بحث داخل التطبيق</span></span>'
-      +   '<span class="action">'+EXT+'فتح في التطبيق</span>'
-      + '</span></button>';
+       +   '<button type="button" class="action" data-inner data-focusable>'+EXT+'فتح في التطبيق</button>'
+      + '</span></article>';
   }
 
   function focusSignature(el){
@@ -1402,6 +1422,9 @@
     var matchHomeEl = document.getElementById("matchHome");
     var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae) || (matchHomeEl && matchHomeEl.contains(ae))))
       ? focusSignature(ae) : "";
+    var enteredSel = enteredCard ? focusSignature(enteredCard) : "";
+    var enteredIdx = enteredCard ? innerEls(enteredCard).indexOf(ae) : -1;
+    if(enteredCard && !document.contains(enteredCard)) clearEnteredCard();
     var groups = groupedResults();
     var direct = groups.sat.length + groups.iptv.length + groups.tube.length + (groups.realTotal || groups.real.length);
     var total = direct + groups.plat.length;
@@ -1447,9 +1470,19 @@
       html = '<div class="empty"><b>لا توجد نتائج في هذا المصدر</b>جرّب مصدرًا ثانيًا من الأعلى أو كلمة بحث مختلفة.</div>';
     }
     resultsEl.innerHTML = html;
+    if(enteredSel){
+      var ec = document.querySelector(enteredSel);
+      if(ec && ec.hasAttribute("data-card")){
+        enteredCard = ec; ec.classList.add("card-entered");
+        var ei = innerEls(ec);
+        if(enteredIdx >= 0 && ei[enteredIdx]) ei[enteredIdx].focus({preventScroll:true});
+      }else clearEnteredCard();
+      invalidateNavCache();
+    }
     if(keepSel && (document.activeElement === document.body || !document.contains(document.activeElement))){
       var again = document.querySelector(keepSel);
-      if(again) again.focus({preventScroll:true});
+      if(again && !isInnerEl(again)) again.focus({preventScroll:true});
+      else if(again && enteredCard && enteredCard.contains(again)) again.focus({preventScroll:true});
     }
     clearBtn.hidden = !q;
     requestAnimationFrame(function(){ setupMarquees(resultsEl); if(matchHomeEl) setupMarquees(matchHomeEl); });
@@ -1544,9 +1577,53 @@
     real:"يفتح البث في مشغّل الجهاز."
   };
   var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق", real:"جارٍ التشغيل من اشتراكك"};
+
+  /* ---------- v0.8.2 card focus model (Hassan) ----------
+     Arrows navigate WHOLE cards (gold pulsing frame on the selected
+     card); inner buttons (channel / action) are not arrow-reachable.
+     OK enters the card -> arrows move inside it; Back/Exit leaves
+     the card -> card-level navigation resumes to the next card. */
+  var enteredCard = null;
+  function cardOf(el){ return el && el.closest ? el.closest("[data-card]") : null; }
+  function isInnerEl(el){
+    return !!(el && el.closest && el.closest("[data-card]") &&
+      (el.hasAttribute("data-inner") || el.classList.contains("mc-ch")));
+  }
+  function innerEls(card){
+    return card ? Array.prototype.slice.call(
+      card.querySelectorAll("[data-inner], .mc-ch")) : [];
+  }
+  function enterCard(card){
+    if(!card) return false;
+    if(enteredCard && enteredCard !== card) enteredCard.classList.remove("card-entered");
+    enteredCard = card;
+    card.classList.add("card-entered");
+    invalidateNavCache();
+    var inners = innerEls(card);
+    if(inners.length) inners[0].focus({preventScroll:true});
+    else card.focus({preventScroll:true});
+    return true;
+  }
+  function exitCard(){
+    if(!enteredCard) return false;
+    var card = enteredCard; enteredCard = null;
+    card.classList.remove("card-entered");
+    invalidateNavCache();
+    if(document.contains(card)) card.focus({preventScroll:true});
+    return true;
+  }
+  function clearEnteredCard(){
+    if(enteredCard) enteredCard.classList.remove("card-entered");
+    enteredCard = null;
+  }
   function handleOpenClick(e){
-    var card = e.target.closest("[data-open]"); if(!card) return;
+    var outer = cardOf(e.target);
+    if(outer && !isInnerEl(e.target) && enteredCard !== outer){
+      enterCard(outer); return; /* click/OK on whole card: enter it */
+    }
+    var card = outer || e.target.closest("[data-open]"); if(!card) return;
     lastFocus = card;
+    clearEnteredCard(); /* opening leaves card-entry mode */
     if(card.dataset.src === "sat" && window.XconnNative && XconnNative.openSatelliteChannel){
       XconnNative.openSatelliteChannel(parseInt(card.dataset.num,10)||0, card.dataset.open);
       return;
@@ -1628,12 +1705,13 @@
       document.documentElement.clientWidth + "x" +
       document.documentElement.clientHeight + "|" +
       (banner && !banner.hidden ? "b1" : "b0") +
-      (clearBtn.hidden ? "c0" : "c1");
+      (clearBtn.hidden ? "c0" : "c1") +
+      (enteredCard ? "|in" : "|out");
     /* v0.7.0 focus trap: never reuse a cache whose items are stale or
        outside the open panel (that let focus jump/wrap to header buttons
        while scrolling the team picker). Panel rects are recomputed fresh
        below because the panel scrolls under the cached geometry. */
-    if(!panel && navCache && navCache.key === key && navCache.items.length &&
+    if(!panel && !enteredCard && navCache && navCache.key === key && navCache.items.length &&
        navCache.items.every(function(it){ return document.contains(it.el); }))
       return navCache.items;
     var items = [];
@@ -1643,12 +1721,17 @@
       if(el.disabled || el.hidden) return;
       if(el.closest && el.closest("[hidden]")) return;
       if(panel && !panel.contains(el)) return;
+      /* v0.8.2: inner buttons only reachable inside the entered card;
+         while entered, arrows stay inside that card only */
+      if(enteredCard){
+        if(!(enteredCard.contains(el) && isInnerEl(el))) return;
+      }else if(isInnerEl(el)) return;
       var r = el.getBoundingClientRect();
       if(r.width === 0 || r.height === 0) return;
       items.push({el:el, rect:{left:r.left, right:r.right, top:r.top,
         bottom:r.bottom, width:r.width, height:r.height}});
     });
-    if(!panel) navCache = {key:key, items:items};
+    if(!panel && !enteredCard) navCache = {key:key, items:items};
     return items;
   }
   function focusables(){
@@ -1709,6 +1792,7 @@
   });
   /* Android Back (native calls this): close topmost UI, else let app exit */
   window.__xconnBack = function(){
+    if(enteredCard){ exitCard(); return true; }
     if(editingField){ stopEditing(true); return true; }
     var banner = document.getElementById("matchBanner");
     if(banner && !banner.hidden){ banner.hidden = true; return true; }
@@ -1746,6 +1830,9 @@
         var pin = enterPanel.querySelector('[aria-selected="true"], [data-focusable]');
         if(pin) pin.focus({preventScroll:true});
         return true;
+      }
+      if(act && act.hasAttribute && act.hasAttribute("data-card") && enteredCard !== act){
+        enterCard(act); return true;
       }
       if(act && act !== document.body && act.click){ act.click(); return true; }
       var first = focusables()[0];
@@ -1854,6 +1941,7 @@
      IME directly. Typing updates results live (input event); Done/Back
      hides the IME and restores readonly. */
   function openSearch(){
+    clearEnteredCard();
     ["todayPanel","teamPanel","updPanel"].forEach(function(id){
       var el = document.getElementById(id); if(el) el.hidden = true;
     });
@@ -2412,7 +2500,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.1-prototype";
+    return "0.8.2-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -2898,14 +2986,13 @@
   function matchCardHTMLFor(st){
     var ev = st.event, now = Date.now();
     var live = ev.kickoff <= now;
-    var when = new Date(ev.kickoff).toLocaleString("ar-SA-u-ca-gregory",
-      {timeZone:"Asia/Riyadh", weekday:"long", day:"numeric", month:"long",
-       hour:"numeric", minute:"2-digit"});
+    var when = new Date(ev.kickoff).toLocaleTimeString("ar-SA-u-ca-gregory",
+      {timeZone:"Asia/Riyadh", hour:"numeric", minute:"2-digit"});
     var chs = st.channels.slice(0, 2); /* v0.6.4: max 2 channel buttons per home card */
     var chHtml = chs.length
-      ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
+      ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك:</div><div class="mc-chs">'
         + chs.map(function(c){
-            return '<button type="button" class="mc-ch" data-focusable data-open="'+esc(c.entry.title)
+            return '<button type="button" class="mc-ch" data-inner data-focusable data-open="'+esc(c.entry.title)
               +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+'<bdi dir="auto">'+esc(c.entry.title)+'</bdi>'
               +(c.epgTitle ? ' <small>· الدليل: '+esc(c.epgTitle)+'</small>'
                 : c.why ? ' <small>· '+esc(c.why)+'</small>' : '')
@@ -2914,11 +3001,10 @@
       : (subs.length
           ? '<div class="mc-ch-label">ما لقينا قناة ناقلة واضحة في اشتراكك بعد — حدّث الاشتراك أو ابحث باسم الفريق.</div>'
           : '<div class="mc-ch-label">أضف اشتراك IPTV من زر «اشتراكات IPTV» وتطلع لك القناة الناقلة هنا.</div>');
-    return '<section class="match-card" aria-label="مباراة '+esc(st.team.ar)+'">'
-      + '<div class="mc-top"><span class="mc-comp">⚽ مباراة '+esc(st.team.ar)
-      + (ev.comp ? ' · <bdi dir="auto">'+esc(ev.comp)+'</bdi>' : '')+'</span>'
+    return '<section class="match-card" data-card tabindex="0" data-focusable aria-label="مباراة '+esc(st.team.ar)+' — OK للدخول للبطاقة">'
+      + '<div class="mc-top"><span class="mc-comp">⚽ <bdi dir="auto">'+esc(ev.comp || ("مباراة "+st.team.ar))+'</bdi></span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
-      + '<span class="mc-when"><bdi dir="auto">'+esc(when)+'</bdi> بتوقيت السعودية</span></div>'
+      + '<span class="mc-when">🕐 <bdi dir="auto">'+esc(when)+'</bdi></span></div>'
       + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + '<span class="mc-vs">ضد</span>'
       + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
@@ -3203,9 +3289,9 @@
     var score = (ev.homeScore !== null && ev.homeScore !== undefined && ev.awayScore !== null && ev.awayScore !== undefined)
       ? ' <span class="mc-vs">'+esc(String(ev.homeScore))+' - '+esc(String(ev.awayScore))+'</span>' : "";
     var chHtml = chs.length
-      ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
+      ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك:</div><div class="mc-chs">'
         + chs.map(function(c){
-            return '<button type="button" class="mc-ch" data-focusable data-open="'+esc(c.entry.title)
+            return '<button type="button" class="mc-ch" data-inner data-focusable data-open="'+esc(c.entry.title)
               +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+'<bdi dir="auto">'+esc(c.entry.title)+'</bdi>'+'</button>';
           }).join("") + '</div>'
         + (freqForChannel(chs[0].entry.title)
@@ -3213,10 +3299,10 @@
       : '<div class="mc-ch-label">'+(subs.length
           ? 'ما لقينا قناة ناقلة واضحة في اشتراكك — ابحث باسم الفريق من الرئيسية.'
           : 'أضف اشتراك IPTV وتطلع لك القناة الناقلة هنا.')+'</div>';
-    return '<article class="today-match'+(fav?' fav':'')+'">'
+    return '<article class="today-match'+(fav?' fav':'')+'" data-card tabindex="0" data-focusable>'
       + '<div class="mc-top"><span class="mc-comp">'+(fav?'⭐ ':'')+esc(ev.comp)+'</span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
-      + '<span class="mc-when">🕐 '+esc(time)+' بتوقيت السعودية</span></div>'
+      + '<span class="mc-when">🕐 '+esc(time)+'</span></div>'
       + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + (score || '<span class="mc-vs">ضد</span>')
       + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
@@ -3262,10 +3348,11 @@
     });
   }
   document.getElementById("todayBtn").addEventListener("click", function(){
+    clearEnteredCard();
     todayPanel.hidden = false; todayPanel.scrollTop = 0;
     renderToday();
     fetchToday(false);
-    var first = todayPanel.querySelector(".mc-ch") || document.getElementById("todayRefresh");
+    var first = todayPanel.querySelector(".today-match[data-card]") || document.getElementById("todayRefresh");
     if(first) first.focus({preventScroll:true});
   });
   document.getElementById("todayClose").addEventListener("click", function(){
@@ -3274,8 +3361,11 @@
   document.getElementById("todayRefresh").addEventListener("click", function(){ fetchToday(true); });
   /* channel buttons inside today panel use the same data-open handling as results */
   todayList.addEventListener("click", function(e){
+    var outer = cardOf(e.target);
+    if(outer && !isInnerEl(e.target) && enteredCard !== outer){ enterCard(outer); return; }
     var b = e.target.closest("[data-open]"); if(!b) return;
     var entry = realById[b.dataset.streamId];
+    clearEnteredCard();
     if(entry) playReal(entry);
   });
   renderTeamGrid();
