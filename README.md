@@ -27,6 +27,14 @@
 
 
 
+### v0.6.6 — لوجو جديد
+
+لوجو جديد مختلف عن XconnTube اعتمده حسن: مكبرة صفراء لامّة كل شيء — بداخلها زر تشغيل يوتيوب وحولها بلاطات المنصات والمباريات والساتلايت اللي يدوّر عليها التطبيق (`assets/logo_d.png`). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب المكبرة بكل كثافات mipmap.
+
+### v0.6.6 — new logo
+
+A new logo distinct from XconnTube, approved by Hassan: a yellow magnifier gathering everything — a YouTube play button inside it, surrounded by tiles for the platforms, matches, and satellite the app searches (`assets/logo_d.png`). Installed as the banner at all densities (160x90 to 640x360) and as an icon cropped from the magnifier center at all mipmap densities.
+
 ### v0.6.5 — بطاقات المباريات عمودين على التلفزيون فعليًا
 
 على جهاز حسن بقيت بطاقات مباريات الرئيسية عمودًا واحدًا ضخمًا (ريال مدريد بعرض الشاشة وآرسنال تحته) رغم v0.6.4 — السبب إن عرض متصفح التلفزيون بالبكسل البرمجي 900 أو أقل، فانطبق شرط الشاشات الضيقة وانهار العمودان لعمود واحد. v0.6.5: في وضع التلفزيون تُفرض شبكة عمودين جنب بعض مهما كان العرض (`!important`)، ببطاقات أقصر (حشو وخطوط وزر «ضد» وأزرار قنوات أصغر، وبحد أقصى زرّي قناة مثل قبل). نفس الفرض على قائمة «مباريات اليوم» عمودين. وشرط الانهيار لعمود واحد صار للجوال الضيق فقط (620px).
