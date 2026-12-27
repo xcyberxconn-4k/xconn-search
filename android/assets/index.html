@@ -731,6 +731,121 @@
   html[data-hatch-target="tv"] #results .group:first-child{margin-top:0}
   html[data-hatch-target="tv"] #results .card,
   html[data-hatch-target="tv"] #results .group-head{scroll-margin-top:6px;scroll-margin-bottom:6px}
+
+  /* ---------- v0.8.0 full redesign (approved mockup design_v2) ----------
+     Dark cinematic gold: slim header (logo + pill buttons + clock),
+     two equal stadium match cards, clean right-aligned tabs, horizontal
+     poster rows per section (satellite / IPTV / XconnTube / platforms),
+     one bottom search bar with quick chips. All features unchanged. */
+  :root{--gold:#d9a441;--gold2:#f2c14e;--gold-line:rgba(217,164,65,.55);
+    --ink:#f8f3e7;--muted:#c9c2b2;--faint:#9a937f;--line:rgba(217,164,65,.22);
+    --panel:#12100c;--panel2:#1a1710;--yellow:#e8b64c;--yellow-ink:#241a02}
+  body{background:
+    radial-gradient(1000px 420px at 50% -12%,rgba(217,164,65,.20),transparent 62%),
+    radial-gradient(700px 380px at 100% 0%,rgba(120,72,10,.18),transparent 60%),
+    linear-gradient(180deg,#17130b,#070605 46%,#050403)}
+  /* slim header */
+  header.top{gap:10px}
+  .brand .x{color:var(--gold2)}
+  .brand .conn{color:#fff}
+  .brand .search-word{color:var(--gold2);font-size:.62em;letter-spacing:3px}
+  .swoosh{display:none}
+  header.top .btn{background:rgba(20,17,11,.85);border:1px solid var(--line);
+    border-radius:999px;color:var(--ink);font-weight:800}
+  header.top .btn:hover,header.top .btn:focus{border-color:var(--gold);color:var(--gold2)}
+  #todayBtn{border-color:var(--gold-line);color:var(--gold2)}
+  .clock .time{color:#fff}
+  /* match cards: stadium gold */
+  .match-card{border:1px solid var(--gold-line);border-radius:16px;
+    background:
+      radial-gradient(460px 170px at 50% 118%,rgba(217,164,65,.34),transparent 68%),
+      radial-gradient(360px 150px at 88% -30%,rgba(90,140,255,.20),transparent 65%),
+      linear-gradient(160deg,#141c2e,#0b0e16 55%,#171207);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),0 14px 34px rgba(0,0,0,.5)}
+  .match-card .mc-comp{color:var(--gold2)}
+  .match-card .mc-team{font-family:"Thmanyah Serif Display","Thmanyah Sans",sans-serif}
+  .match-card .mc-vs{background:transparent;border:0;color:var(--gold2);
+    font-family:"Thmanyah Serif Display",serif;font-style:italic;font-size:19px;width:auto;height:auto}
+  .match-card .mc-count{color:var(--gold2);font-weight:900}
+  .match-card .mc-ch{background:linear-gradient(180deg,#f2c14e,#d9a441);color:#241a02;
+    border-color:#f2c14e;font-weight:900;border-radius:999px}
+  .match-card .mc-ch small{color:#5c4303}
+  .match-card .mc-ch:hover,.match-card .mc-ch:focus{background:linear-gradient(180deg,#ffd873,#e8b64c);color:#241a02}
+  /* clean tabs, right aligned like mockup */
+  .tabs{justify-content:flex-start}
+  html[data-hatch-target="tv"] .tabs{background:transparent;border:0;padding:0;gap:8px}
+  html[data-hatch-target="tv"] .tab{flex:0 0 auto;background:rgba(20,17,11,.88);
+    border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 20px}
+  html[data-hatch-target="tv"] .tab[aria-selected="true"]{
+    background:linear-gradient(180deg,#f2c14e,#d9a441);color:#241a02;border-color:#f2c14e}
+  /* horizontal poster rows */
+  #results .group-head{gap:9px}
+  #results .group-head h2{font-size:19px}
+  #results .group-ico{width:30px;height:30px;border-radius:9px;background:rgba(217,164,65,.12);
+    border-color:var(--line)}
+  #results .gcount{color:var(--gold2);font-weight:800}
+  #results .grid{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    gap:12px;padding:4px 2px 10px;scrollbar-width:none}
+  #results .grid::-webkit-scrollbar{display:none}
+  #results .grid .card{flex:0 0 212px;width:212px}
+  #results .grid.sat-grid .card{flex-basis:196px;width:196px}
+  #results .grid.plat-grid .card{flex-basis:196px;width:196px}
+  #results .card{background:linear-gradient(180deg,#1b1811,#100e09);
+    border:1px solid var(--line);border-radius:14px}
+  #results .card:focus{border-color:var(--gold2);
+    box-shadow:0 0 0 2px rgba(242,193,78,.75),0 14px 34px rgba(0,0,0,.55);
+    transform:translateY(-2px)}
+  #results .poster{aspect-ratio:16/9.4}
+  #results .poster-title{font-size:18px}
+  #results .card-body{padding:9px 11px 11px;gap:5px}
+  #results .card-title{font-size:15px;line-height:1.45}
+  #results .card-meta{font-size:12.5px;line-height:1.6}
+  #results .action{min-height:36px;padding:7px;font-size:13.5px;border-radius:999px;
+    background:rgba(217,164,65,.14);color:var(--gold2);border:1px solid var(--gold-line)}
+  #results .card:focus .action{background:linear-gradient(180deg,#f2c14e,#d9a441);color:#241a02}
+  /* satellite card as channel tile */
+  #results .sat-card{flex-direction:column}
+  #results .sat-num{width:auto;flex-direction:row;justify-content:center;gap:8px;
+    padding:8px 6px;border-inline-end:0;border-bottom:1px solid var(--line)}
+  #results .sat-num .num{font-size:19px;color:var(--gold2)}
+  #results .sat-num .num-label{font-size:10.5px}
+  #results .sat-main{padding:9px 11px 11px;gap:4px}
+  #results .epg{font-size:12.5px;line-height:1.6}
+  /* platform tile */
+  #results .plat-card{flex-direction:column;align-items:stretch;gap:9px;padding:12px}
+  #results .plat-logo{width:auto;height:64px;border-radius:12px;font-size:17px}
+  #results .plat-name{font-size:16.5px}
+  #results .plat-query{font-size:12.5px;line-height:1.6}
+  /* bottom search bar + quick chips */
+  .search-bar{display:flex;align-items:center;gap:14px;
+    background:rgba(14,12,8,.94);border:1px solid var(--gold-line);border-radius:999px;
+    padding:6px 8px;box-shadow:0 -10px 40px rgba(0,0,0,.55)}
+  .search-bar .search-shell{flex:1;min-width:0}
+  .search-bar .search-box{background:transparent;border:0;border-radius:999px}
+  .search-bar .search-box:focus-within{box-shadow:none}
+  .search-bar .search-box svg{color:var(--gold2)}
+  .quick-chips{display:flex;gap:8px;flex:none}
+  .quick-chip{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font-weight:800;font-size:14.5px;min-height:40px}
+  .quick-chip:focus,.quick-chip:hover{border-color:var(--gold2);color:var(--gold2)}
+  /* panels gold */
+  .team-panel,.today-panel,.upd-panel,.sub-panel{
+    background:linear-gradient(180deg,#171410,#0d0b08);border-color:var(--gold-line)}
+  /* TV density: fit header+cards+tabs+first rows+search */
+  html[data-hatch-target="tv"] .wrap{padding:12px 34px 10px;row-gap:6px}
+  html[data-hatch-target="tv"] header.top{flex-wrap:nowrap}
+  html[data-hatch-target="tv"] header.top .btn{flex:0 0 auto;min-height:38px;
+    padding:6px 18px;font-size:14.5px}
+  html[data-hatch-target="tv"] .brand{font-size:23px}
+  html[data-hatch-target="tv"] #matchHome{height:146px;max-height:146px}
+  html[data-hatch-target="tv"] .match-card .mc-team{font-size:clamp(17px,2.2vw,22px)}
+  html[data-hatch-target="tv"] .match-card .mc-vs{font-size:18px}
+  html[data-hatch-target="tv"] .tab{min-height:36px;font-size:14.5px}
+  html[data-hatch-target="tv"] #results .group{margin-top:8px}
+  html[data-hatch-target="tv"] #results .group-head{margin-bottom:4px}
+  html[data-hatch-target="tv"] .search-bar{padding:4px 6px}
+  html[data-hatch-target="tv"] #q{font-size:19px}
+
 </style>
 </head>
 <body>
@@ -745,7 +860,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.7.3 — أقرب مباراتين جنب بعض والنتائج ظاهرة + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.0 — تصميم جديد ذهبي + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -864,6 +979,11 @@
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
       </div>
+    </div>
+    <div class="quick-chips" aria-label="اختصارات">
+      <button type="button" class="quick-chip" id="chipChannels" data-focusable>قنوات</button>
+      <button type="button" class="quick-chip" id="chipMovies" data-focusable>أفلام</button>
+      <button type="button" class="quick-chip" id="chipMatches" data-focusable>مباريات</button>
     </div>
   </section>
 
@@ -1312,6 +1432,18 @@
     qInput.value = state.q; render();
   });
 
+  /* v0.8.0 quick chips (mockup bottom bar) */
+  function quickFilter(f){
+    state.filter = f; render();
+    var first = resultsEl.querySelector(".card");
+    if(first) first.focus({preventScroll:true});
+  }
+  document.getElementById("chipChannels").addEventListener("click", function(){ quickFilter("sat"); });
+  document.getElementById("chipMovies").addEventListener("click", function(){ quickFilter("iptv"); });
+  document.getElementById("chipMatches").addEventListener("click", function(){
+    document.getElementById("todayBtn").click();
+  });
+
   tabsEl.addEventListener("click", function(e){
     var t = e.target.closest("[data-filter]"); if(!t) return;
     state.filter = t.dataset.filter; render();
@@ -1506,6 +1638,15 @@
       var rr = resultsEl.getBoundingClientRect(), er = el.getBoundingClientRect();
       if(er.top < rr.top + 6) resultsEl.scrollTop -= (rr.top + 6 - er.top);
       else if(er.bottom > rr.bottom - 6) resultsEl.scrollTop += (er.bottom - (rr.bottom - 6));
+      /* v0.8.0 horizontal poster rows: scroll the row itself sideways
+         (RTL: overflow is to the left, scrollLeft goes negative) */
+      var row = el.closest ? el.closest(".grid") : null;
+      if(row){
+        var er2 = el.getBoundingClientRect();
+        if(er2.left < rr.left + 8) row.scrollLeft += (er2.left - (rr.left + 8));
+        else if(er2.right > rr.right - 8) row.scrollLeft += (er2.right - (rr.right - 8));
+      }
+      if(typeof invalidateNavCache === "function") invalidateNavCache();
       return;
     }
     var r2 = el.getBoundingClientRect();
@@ -2234,7 +2375,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.7.3-prototype";
+    return "0.8.0-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

@@ -27,6 +27,14 @@
 
 
 
+### v0.8.0 — تصميم جديد كامل (الذهبي السينمائي)
+
+اعتمد حسن تصميمًا جديدًا («جميل جدًا») وبُنيت الواجهة عليه: خلفية داكنة سينمائية بلمسة ذهبية، ترويسة نحيفة (شعار XCONN SEARCH وأزرار حبوب: مباريات اليوم، فرقي، التحديثات، اشتراكات، والساعة)، بطاقتا مباراة متساويتان بأسلوب الملعب (اسم الفريقين وVS ذهبي والعدّاد وزر القناة الناقلة الذهبي)، تبويبات نظيفة محاذاة لليمين، وصفوف بوسترات أفقية لكل قسم (قنوات ساتلايت، IPTV، XconnTube، منصات البث) تتمرر بالريموت أفقيًا وعموديًا، وشريط بحث سفلي واحد «ابحث في كل المصادر» مع اختصارات (قنوات، أفلام، مباريات) وبحث صوتي. كل الميزات كما هي: الاشتراكات، فرقي، مباريات اليوم، التحديث داخل التطبيق، قفل Xconn/Aceconn، خط الثمانية، تنقّل الريموت الكامل، وكيبورد النظام بزر العدسة. التصميم المعتمد في `assets/design_v2.png`.
+
+### v0.8.0 — full redesign (cinematic gold)
+
+Hassan approved a new design mockup and the home UI was rebuilt to match: dark cinematic background with gold accents, slim header (XCONN SEARCH logo, pill buttons for today's matches / my teams / updates / subscriptions, clock), two equal stadium-style match cards (team names, gold VS, countdown, gold broadcasting-channel button), clean right-aligned tabs, horizontal poster rows per section (satellite channels, IPTV, XconnTube, streaming platforms) scrolling horizontally and vertically with the remote, and one bottom search bar «ابحث في كل المصادر» with quick chips (channels, movies, matches) and voice search. All features unchanged: subscriptions, my teams, today's matches, in-app updater, Xconn/Aceconn gate, Thmanyah font, full remote navigation, and system keyboard via the remote search button. Approved mockup: `assets/design_v2.png`.
+
 ### v0.7.3 — أقرب مباراتين جنب بعض والنتائج ظاهرة
 
 من فيديو حسن: ٣ بطاقات مباريات صارت وحدة طويلة يسار وبطاقتين متراكبتين يمين وفراغ، وأقسام النتائج تحت التبويبات برا الشاشة. v0.7.3: الرئيسية تعرض **أقرب مباراتين فقط** متساويتين جنب بعض في صف واحد ثابت الارتفاع (158px على التلفزيون) وبطاقات أضغط، وباقي الفرق في «مباريات اليوم» و«فرقي». صغّرنا صفوف الترويسة والتبويبات والبحث حتى تبقى التبويبات وأول صف نتائج ظاهرة على شاشة التلفزيون، والتنقّل بالريموت يمرّر حاوية النتائج نفسها بسلاسة للوصول لكل الأقسام.
