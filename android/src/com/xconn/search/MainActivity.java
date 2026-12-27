@@ -49,6 +49,8 @@ import android.os.Build;
 public class MainActivity extends Activity {
     private WebView webView;
     private SetupServer setupServer;
+    /* true while a real text field is focused: DPAD/ENTER belong to the IME */
+    private volatile boolean editingText = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,12 +74,17 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                view.requestFocus();
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new NativeBridge(), "XconnNative");
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         setContentView(webView);
+        webView.requestFocusFromTouch();
         webView.requestFocus();
         // #tv target makes the prototype use its TV layout.
         webView.loadUrl("file:///android_asset/index.html#hatch_target=tv");
@@ -85,6 +92,9 @@ public class MainActivity extends Activity {
 
     /** Bridge for the page: playlist fetching (no CORS limits) + stream playback. */
     public class NativeBridge {
+        @JavascriptInterface
+        public void setEditing(final boolean editing) { editingText = editing; }
+
         @JavascriptInterface
         public void fetchText(final String url, final String callbackId) {
             fetchTextUa(url, "", callbackId);
@@ -759,17 +769,32 @@ public class MainActivity extends Activity {
         if (setupServer != null) { setupServer.stop(); setupServer = null; }
     }
 
+    /** Remote keys the page handles itself via window.__xconnKey(code). */
+    static boolean isRemoteKey(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER
+                || code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_CHANNEL_DOWN;
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        // Let D-pad / remote keys reach the WebView page (it handles arrow navigation).
-        if (webView != null && event.getAction() == KeyEvent.ACTION_DOWN) {
-            int code = event.getKeyCode();
-            if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
-                    || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
-                    || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
-                    || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
-                return super.dispatchKeyEvent(event);
+        /* v0.5.2 decisive remote fix: intercept DPAD/ENTER natively and hand
+           them to the page's spatial navigation. Previously keys were left
+           to WebView focus delivery, which on this firmware often never
+           reaches JS — forcing mouse mode. While a text field is being
+           edited, keys pass through so the system keyboard keeps working.
+           Media/volume keys always pass through. */
+        if (webView != null && !editingText && tvOverlay == null
+                && isRemoteKey(event.getKeyCode())) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                final int code = event.getKeyCode();
+                webView.evaluateJavascript(
+                        "window.__xconnKey && window.__xconnKey(" + code + ")",
+                        null);
             }
+            return true; /* consume DOWN and UP: no double handling */
         }
         return super.dispatchKeyEvent(event);
     }

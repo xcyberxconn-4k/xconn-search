@@ -537,7 +537,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.1 — فرقك المفضلة حسب الدوري + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.5.2 — دوريات كاملة + ريموت أصلي + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
@@ -1227,33 +1227,46 @@
     if(state.q){ state.q=""; qInput.value=""; render(); qInput.focus(); return true; }
     return false;
   };
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Enter" && document.activeElement === qInput){
-      var target = kbEl.querySelector(".kb-key") || resultsEl.querySelector(".mc-ch, .card");
-      if(target){ target.focus(); e.preventDefault(); }
-      return;
+  /* Native remote bridge (v0.5.2): MainActivity intercepts DPAD/ENTER in
+     dispatchKeyEvent and calls __xconnKey(code) — keys reach the page even
+     when the WebView itself does not hold Android focus (the mouse-mode
+     root cause). JS keydown stays as fallback, deduped against native. */
+  var REMOTE_KEYS = {19:"ArrowUp",20:"ArrowDown",21:"ArrowLeft",22:"ArrowRight",
+    23:"Enter",66:"Enter",160:"Enter",166:"ArrowDown",167:"ArrowUp"};
+  var lastNativeKey = {key:"", at:0};
+  function handleRemoteKey(key){
+    if(key === "Enter"){
+      var act = document.activeElement;
+      if(act === qInput){
+        var target = kbEl.querySelector(".kb-key") || resultsEl.querySelector(".mc-ch, .card");
+        if(target) target.focus();
+        return true;
+      }
+      if(act && act !== document.body && act.click){ act.click(); return true; }
+      var first = focusables()[0];
+      if(first) first.focus();
+      return true;
     }
-    if(e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack"){
-      if(window.__xconnBack()) e.preventDefault();
-      return;
+    if(key === "Escape" || key === "GoBack" || key === "BrowserBack"){
+      return window.__xconnBack();
     }
     var dirs = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-    var d = dirs[e.key]; if(!d) return;
+    var d = dirs[key]; if(!d) return false;
     var active = document.activeElement;
     /* text fields: left/right move the caret, but at the edge (or in the
        readonly search box) they move the remote focus instead of trapping it */
-    if(active && active.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")){
+    if(active && active.tagName === "INPUT" && (key === "ArrowLeft" || key === "ArrowRight")){
       var atStart = false, atEnd = false;
       try{ atStart = active.selectionStart === 0;
            atEnd = active.selectionStart >= String(active.value||"").length; }catch(err){}
-      if(!active.readOnly && !(e.key === "ArrowLeft" && atStart) && !(e.key === "ArrowRight" && atEnd)) return;
+      if(!active.readOnly && !(key === "ArrowLeft" && atStart) && !(key === "ArrowRight" && atEnd)) return false;
     }
     var list = focusables();
-    if(!list.length) return;
+    if(!list.length) return false;
     if(list.indexOf(active) === -1){
       var panel = openPanelEl();
       (panel && list[0] ? list[0] : qInput).focus();
-      e.preventDefault(); return;
+      return true;
     }
     var r = active.getBoundingClientRect();
     var cx = r.left + r.width/2, cy = r.top + r.height/2;
@@ -1265,7 +1278,6 @@
       var primary = dx*d[0] + dy*d[1];
       if(primary < 8) return;
       var perp = Math.abs(dx*d[1] - dy*d[0]);
-      /* aligned rows/columns win: overlapping perpendicular range = no penalty */
       var overlap = d[1] !== 0
         ? (b.left < r.right && b.right > r.left)
         : (b.top < r.bottom && b.bottom > r.top);
@@ -1273,14 +1285,35 @@
       if(scoreVal < bestScore){ bestScore = scoreVal; best = el; }
     });
     if(best){
-      e.preventDefault();
       best.focus({preventScroll:true});
       best.scrollIntoView({block:"nearest", behavior:"smooth"});
-    } else {
-      e.preventDefault(); /* stay put at the edge, like a TV UI */
     }
+    return true; /* stay put at the edge, like a TV UI */
+  }
+  window.__xconnKey = function(code){
+    var key = REMOTE_KEYS[code]; if(!key) return false;
+    lastNativeKey = {key:key, at:Date.now()};
+    return handleRemoteKey(key);
+  };
+  document.addEventListener("keydown", function(e){
+    var key = e.key;
+    if(key !== "Enter" && key !== "Escape" && key !== "GoBack" && key !== "BrowserBack"
+       && key.indexOf("Arrow") !== 0) return;
+    /* dedupe: native bridge already handled this same press */
+    if(lastNativeKey.key === key && Date.now() - lastNativeKey.at < 180){
+      e.preventDefault(); return;
+    }
+    if(handleRemoteKey(key)) e.preventDefault();
   });
-
+  /* tell native when a real text field is being edited, so DPAD/ENTER go
+     to the system keyboard instead of the page while typing */
+  function reportEditing(){
+    var a = document.activeElement;
+    var editing = !!(a && a.tagName === "INPUT" && a.id !== "q" && !a.readOnly);
+    try{ if(window.XconnNative && XconnNative.setEditing) XconnNative.setEditing(editing); }catch(err){}
+  }
+  document.addEventListener("focusin", reportEditing);
+  document.addEventListener("focusout", function(){ setTimeout(reportEditing, 0); });
 
   /* ---------------- real IPTV subscriptions ---------------- */
   var realEntries = [];
@@ -1787,7 +1820,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.1-prototype";
+    return "0.5.2-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -1875,13 +1908,17 @@
   setTimeout(function(){ checkUpdates(false); }, 2500);
   document.getElementById("subClose").addEventListener("click", function(){ setSubPanel(false); });
 
-  /* ---------------- v0.5.1 multi-team match alerts ---------------- */
+  /* ---------------- v0.5.2 league-complete picker + match alerts ---------------- */
   /* MATCH-START */
   var LEAGUES = [
     {id:"saudi", ar:"🇸🇦 الدوري السعودي"},
     {id:"epl", ar:"🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي"},
     {id:"laliga", ar:"🇪🇸 الدوري الإسباني"},
-    {id:"europe", ar:"🏆 أبطال أوروبا / عالمي"}
+    {id:"seriea", ar:"🇮🇹 الدوري الإيطالي"},
+    {id:"bundesliga", ar:"🇩🇪 الدوري الألماني"},
+    {id:"ligue1", ar:"🇫🇷 الدوري الفرنسي"},
+    {id:"ucl", ar:"🏆 دوري أبطال أوروبا"},
+    {id:"afc", ar:"🌏 دوري أبطال آسيا"}
   ];
   var TEAMS = [
     {league:"saudi", ar:"الهلال", en:"Al-Hilal", terms:["الهلال","hilal","al hilal","al-hilal"]},
@@ -1905,13 +1942,43 @@
     {league:"laliga", ar:"إشبيلية", en:"Sevilla", terms:["اشبيليه","sevilla"]},
     {league:"laliga", ar:"فالنسيا", en:"Valencia", terms:["فالنسيا","valencia"]},
     {league:"laliga", ar:"أتلتيك بلباو", en:"Athletic Bilbao", terms:["بلباو","athletic bilbao","athletic club"]},
-    {league:"europe", ar:"بايرن ميونخ", en:"Bayern Munich", terms:["بايرن","bayern"]},
-    {league:"europe", ar:"باريس سان جيرمان", en:"Paris Saint-Germain", terms:["باريس","paris saint","psg"]},
-    {league:"europe", ar:"إنتر", en:"Inter Milan", terms:["انتر","inter milan","internazionale"]},
-    {league:"europe", ar:"ميلان", en:"AC Milan", terms:["ميلان","ac milan"]},
-    {league:"europe", ar:"يوفنتوس", en:"Juventus", terms:["يوفنتوس","juventus"]},
-    {league:"europe", ar:"بوروسيا دورتموند", en:"Borussia Dortmund", terms:["دورتموند","dortmund"]},
-    {league:"europe", ar:"نابولي", en:"Napoli", terms:["نابولي","napoli"]}
+    {league:"seriea", ar:"إنتر", en:"Inter Milan", terms:["انتر","inter milan","internazionale"]},
+    {league:"seriea", ar:"ميلان", en:"AC Milan", terms:["ميلان","ac milan"]},
+    {league:"seriea", ar:"يوفنتوس", en:"Juventus", terms:["يوفنتوس","juventus"]},
+    {league:"seriea", ar:"نابولي", en:"Napoli", terms:["نابولي","napoli"]},
+    {league:"seriea", ar:"روما", en:"AS Roma", terms:["روما","roma","as roma"]},
+    {league:"seriea", ar:"لاتسيو", en:"Lazio", terms:["لاتسيو","lazio"]},
+    {league:"seriea", ar:"أتالانتا", en:"Atalanta", terms:["اتالانتا","atalanta"]},
+    {league:"bundesliga", ar:"بايرن ميونخ", en:"Bayern Munich", terms:["بايرن","bayern"]},
+    {league:"bundesliga", ar:"بوروسيا دورتموند", en:"Borussia Dortmund", terms:["دورتموند","dortmund"]},
+    {league:"bundesliga", ar:"باير ليفركوزن", en:"Bayer Leverkusen", terms:["ليفركوزن","leverkusen"]},
+    {league:"bundesliga", ar:"لايبزيغ", en:"RB Leipzig", terms:["لايبزيغ","leipzig"]},
+    {league:"bundesliga", ar:"شتوتغارت", en:"VfB Stuttgart", terms:["شتوتغارت","stuttgart"]},
+    {league:"ligue1", ar:"باريس سان جيرمان", en:"Paris Saint-Germain", terms:["باريس","paris saint","psg"]},
+    {league:"ligue1", ar:"مارسيليا", en:"Marseille", terms:["مارسيليا","marseille"]},
+    {league:"ligue1", ar:"موناكو", en:"AS Monaco", terms:["موناكو","monaco"]},
+    {league:"ligue1", ar:"ليل", en:"Lille", terms:["ليل","lille"]},
+    {league:"ligue1", ar:"ليون", en:"Lyon", terms:["ليون","lyon"]},
+    {league:"ucl", ar:"ريال مدريد", en:"Real Madrid", terms:["ريال مدريد","real madrid"]},
+    {league:"ucl", ar:"مانشستر سيتي", en:"Manchester City", terms:["مانشستر سيتي","manchester city","man city"]},
+    {league:"ucl", ar:"بايرن ميونخ", en:"Bayern Munich", terms:["بايرن","bayern"]},
+    {league:"ucl", ar:"باريس سان جيرمان", en:"Paris Saint-Germain", terms:["باريس","paris saint","psg"]},
+    {league:"ucl", ar:"ليفربول", en:"Liverpool", terms:["ليفربول","liverpool"]},
+    {league:"ucl", ar:"برشلونة", en:"Barcelona", terms:["برشلونه","barcelona","barca"]},
+    {league:"ucl", ar:"آرسنال", en:"Arsenal", terms:["ارسنال","arsenal"]},
+    {league:"ucl", ar:"إنتر", en:"Inter Milan", terms:["انتر","inter milan","internazionale"]},
+    {league:"afc", ar:"الهلال", en:"Al-Hilal", terms:["الهلال","hilal","al hilal","al-hilal"]},
+    {league:"afc", ar:"النصر", en:"Al-Nassr", terms:["النصر","nassr","al nassr","al-nassr"]},
+    {league:"afc", ar:"الاتحاد", en:"Al-Ittihad", terms:["الاتحاد","ittihad","al ittihad"]},
+    {league:"afc", ar:"الأهلي", en:"Al-Ahli", terms:["الاهلي","ahli","al ahli","al-ahli"]},
+    {league:"afc", ar:"العين", en:"Al Ain", terms:["العين","al ain","al-ain"]},
+    {league:"afc", ar:"السد", en:"Al Sadd", terms:["السد","al sadd","al-sadd"]},
+    {league:"afc", ar:"الدحيل", en:"Al Duhail", terms:["الدحيل","duhail","al duhail"]},
+    {league:"afc", ar:"بيرسبوليس", en:"Persepolis", terms:["بيرسبوليس","persepolis"]},
+    {league:"afc", ar:"الاستقلال", en:"Esteghlal", terms:["الاستقلال","esteghlal"]},
+    {league:"afc", ar:"أوراوا", en:"Urawa Red Diamonds", terms:["اوراوا","urawa"]},
+    {league:"afc", ar:"يوكوهاما مارينوس", en:"Yokohama F Marinos", terms:["يوكوهاما","yokohama","marinos"]},
+    {league:"afc", ar:"أولسان", en:"Ulsan HD", terms:["اولسان","ulsan"]}
   ];
   function groupTeamsByLeague(){
     return LEAGUES.map(function(l){
@@ -1941,6 +2008,7 @@
     if(/champions league|europa|conference/.test(c)) return ["bein","be in"];
     if(/premier league|la liga|serie a|bundesliga|ligue 1/.test(c)) return ["bein","be in"];
     if(/king cup|كاس الملك/.test(c)) return ["ssc","ثمانيه","thmanyah"];
+    if(/afc|asian champions|champions league elite/.test(c)) return ["bein","be in","الكاس","alkass","ssc"];
     return [];
   }
   function countdownArabic(kickoffMs, nowMs){

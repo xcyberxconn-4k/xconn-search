@@ -180,6 +180,16 @@ Installs as a normal app from the device app store or an APK, **with no develope
 - **English:** **⚽ فريقي (My team)** header button: pick a favorite team (Saudi + international, or custom). An elegant next-match card appears on the home screen with teams, competition, Saudi kickoff time, Arabic countdown, and the broadcasting channel **from your own IPTV subscription** (sports-channel matching such as SSC/beIN/Thmanyah plus your provider's EPG via `get_short_epg` near kickoff) — tap to play, all in one app. A slim banner appears within 15 minutes of kickoff or while live. Fixtures from TheSportsDB, cached locally for offline use. **Remote:** logical D-pad navigation everywhere (header, search, panels, team picker), always-visible focus ring, modal focus trap inside open panels, scroll-into-view on focus, and Back closes panels instead of exiting — no mouse mode needed. No developer options.
 
 
+## v0.5.2 — دوريات كاملة + ريموت أصلي / League-complete picker + native remote
+
+اختيار الفرق صار بالدوريات جاهزًا: السعودي، الإنجليزي، الإسباني، الإيطالي، الألماني، الفرنسي، أبطال أوروبا، وأبطال آسيا (الهلال والنصر والاتحاد والأهلي والعين والسد والدحيل وبيرسبوليس والاستقلال وأوراوا وغيرها) — اختيار متعدد عبر الدوريات + فريق مخصص.
+
+والريموت إصلاح جذري: التطبيق يعترض أزرار الأسهم وOK أصليًا (`dispatchKeyEvent`) ويمررها لتنقّل التركيز المكاني في الصفحة (`window.__xconnKey`)، فتوصل الأزرار دائمًا حتى لو الـ WebView ما عنده تركيز أندرويد — مثل تطبيقات التلفزيون (Netflix وأشباهها): الأسهم تنقّل التركيز عنصرًا عنصرًا بشكل ظاهر، وOK يفعّل، والرجوع يرجع، بدون وضع فأرة أبدًا. أثناء الكتابة في حقل نصي حقيقي تمر الأزرار للوحة مفاتيح النظام. أزرار القنوات +/- تنقّل التركيز، وأزرار الوسائط والصوت تمر كما هي.
+
+Team picker is now league-complete and ready-made: Saudi, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, and AFC Champions League (Al-Hilal, Al-Nassr, Al-Ittihad, Al-Ahli, Al Ain, Al Sadd, Al Duhail, Persepolis, Esteghlal, Urawa, …) — multi-select across leagues plus custom teams.
+
+Remote root-cause fix: the app intercepts DPAD/OK natively (`dispatchKeyEvent`) and hands them to the page's spatial focus navigation (`window.__xconnKey`), so keys always arrive even when the WebView lacks Android focus — TV-app standard like Netflix: arrows move visible focus element to element, OK activates, Back goes back, no mouse mode ever. While editing a real text field, keys pass to the system keyboard. Channel +/- move focus; media/volume keys pass through.
+
 ## v0.5.1 — فرق مفضلة متعددة حسب الدوري + ريموت أكمل / Multi-team favorites by league + fuller remote
 
 - **بالعربي:** زر **⚽ فرقي**: اختر أكثر من فريق، مرتبة حسب الدوري (السعودي، الإنجليزي، الإسباني، أبطال أوروبا/عالمي) — مثلًا النصر وآرسنال وريال مدريد مع بعض — واضغط مرة ثانية للإلغاء، أو أضف فريقك بنفسك. بطاقات مباريات فرقك الجاية تظهر في الرئيسية مرتبة بالأقرب (حتى ٤ بطاقات) مع القناة الناقلة من اشتراكك، والتنبيه الأنيق لأقرب مباراة. اختيارك القديم لفريق واحد ينتقل تلقائيًا. **الريموت أكمل:** إعادة رسم النتائج ما عاد تضيّع مكان التركيز، الأسهم يمين/يسار تطلع من خانة البحث للأزرار اللي جنبها بدل الحبس، Enter في خانة البحث ينقلك للوحة المفاتيح/النتائج، والتنقّل يفضّل الصفوف والأعمدة المتحاذية — كل العناصر قابلة للوصول بالريموت بدون وضع فأرة. بدون خيارات مطوّر.
