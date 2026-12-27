@@ -27,6 +27,14 @@
 
 
 
+### v0.6.7 — اللوجو النهائي
+
+اللوجو النهائي بعد تصحيح حسن: مكبرة زجاجية بانعكاس لامّة كل شيء **بالتساوي** — بداخلها بلاطات يوتيوب والمنصات والمباريات والساتلايت بحجم واحد بدون تركيز على يوتيوب وبدون تكراره، وحولها بلاطات بقية المصادر (`assets/logo_f.png`). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب المكبرة بكل كثافات mipmap. هذي النسخة تحل محل v0.6.6 اللي ما نُشرت.
+
+### v0.6.7 — final logo
+
+Final logo after Hassan's correction: a glass magnifier with reflection gathering everything **equally** — inside it, same-size tiles for YouTube, platforms, matches, and satellite with no focus on or repetition of YouTube, surrounded by the other source tiles (`assets/logo_f.png`). Installed as the banner at all densities (160x90 to 640x360) and as an icon cropped from the magnifier center at all mipmap densities. This release supersedes the unpublished v0.6.6.
+
 ### v0.6.6 — لوجو جديد
 
 لوجو جديد مختلف عن XconnTube اعتمده حسن: مكبرة صفراء لامّة كل شيء — بداخلها زر تشغيل يوتيوب وحولها بلاطات المنصات والمباريات والساتلايت اللي يدوّر عليها التطبيق (`assets/logo_d.png`). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب المكبرة بكل كثافات mipmap.
