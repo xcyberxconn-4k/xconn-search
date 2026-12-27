@@ -26,6 +26,15 @@
 3. توزيع عبر متجر أجهزة Xconn/Aceconn وتحديثات من هذا المستودع.
 
 
+
+### v0.3.1 — تحويل قنوات الساتلايت إلى LiveTV / DVBPlay
+
+الضغط على قناة ساتلايت في النتائج يفتح تطبيق DVB على الجهاز ويرسل له رقم القناة. الجهاز فيه اسمان: **LiveTV** و **DVBPlay**، فالتطبيق يبحث عنهما بالاسم (ثم أي تطبيق DVB/Satellite) ويجرّب بالترتيب لين يفتح واحد، ويحفظ اللي نجح للمرة الجاية. قائمة القنوات ما زالت تجريبية؛ التحويل الدقيق على الرقم يعتمد على قبول تطبيق DVB لرقم القناة من تطبيق خارجي — تجربة الجهاز هي الحكم، وإذا فتح بدون تحويل نطلب مواصفة الربط الرسمية من المصنّع.
+
+### v0.3.1 — Satellite tuning via LiveTV / DVBPlay
+
+Tapping a satellite channel opens the device DVB app and passes the channel number. The device shows two names, **LiveTV** and **DVBPlay**, so the app searches by label (then any DVB/Satellite app), tries candidates in ranked order, and remembers the winner. The channel list is still demo data; exact tuning depends on the DVB app accepting a channel number from another app — the on-device test decides, and if it opens without tuning we request the manufacturer's official intent spec.
+
 ### v0.2.1 — إصلاح لوحة المفاتيح المزدوجة
 
 خانة البحث تستخدم لوحة المفاتيح العربية المدمجة فقط (`readonly` + `inputmode="none"` تمنع لوحة مفاتيح النظام من الظهور فوقها)، ولوحة المفاتيح الفعلية ما زالت تكتب. حقول الاشتراك (Xtream/M3U) تبقي لوحة مفاتيح النظام لأنها تحتاج إدخال روابط وبيانات، مع تمرير تلقائي يخلي الحقل المركّز ظاهر فوقها (`adjustResize` + `scrollIntoView`). لوحة الاشتراكات صارت طبقة تفتح بزر «اشتراكات IPTV» على التلفزيون، ووضع التلفزيون المضغوط صار يشتغل فعليًا.

@@ -584,7 +584,7 @@
 
   /* ---------------- demo catalog ---------------- */
   var SOURCES = {
-    sat:  {label:"ساتلايت",   desc:"تحويل مباشر للقناة + دليل البرامج الآن / التالي", action:"تحويل للقناة"},
+    sat:  {label:"ساتلايت — تجريبي", desc:"قائمة تجريبية — الضغط يفتح LiveTV/DVBPlay على رقم القناة", action:"يفتح LiveTV/DVBPlay على القناة"},
     iptv: {label:"IPTV — تجريبي", desc:"بيانات تجريبية للعرض — اشتراكك الحقيقي يظهر فوق", action:"تشغيل"},
     real: {label:"IPTV — اشتراكك", desc:"نتائج حقيقية من اشتراكك المضاف — التشغيل في مشغّل الجهاز", action:"تشغيل في مشغّل الجهاز"},
     tube: {label:"XconnTube", desc:"نتائج يوتيوب بجودة لين 2160p HDR",              action:"تشغيل في XconnTube"},
@@ -767,7 +767,7 @@
         + '</span></button>';
     }
     if(it.src === "sat"){
-      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-h="'+it.h+'" data-sub="قناة '+esc(it.num)+' · '+esc(it.satName)+' · الآن: '+esc(it.now)+'">'
+      return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-num="'+esc(it.num)+'" data-h="'+it.h+'" data-sub="قناة '+esc(it.num)+' · '+esc(it.satName)+' · الآن: '+esc(it.now)+'">'
         + '<span class="sat-num" style="--h:'+it.h+'"><span class="num">'+esc(it.num)+'</span><span class="sat-name">'+esc(it.satName)+'</span></span>'
         + '<span class="sat-main">'
         +   '<span class="card-title">'+esc(it.title)+'</span>'
@@ -945,7 +945,7 @@
   var ovNote = document.getElementById("ovNote");
   var ovScreen = document.getElementById("ovScreen");
   var NOTES = {
-    sat:"في الجهاز الحقيقي: يحوّل الرسيفر للقناة فورًا على نفس التردد.",
+    sat:"يفتح LiveTV/DVBPlay على قناة رقم "+""+" — التحويل الدقيق يعتمد على قبول تطبيق DVB لرقم القناة.",
     iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
     tube:"في الجهاز الحقيقي: يفتح المقطع داخل XconnTube بجودته الكاملة.",
     plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
@@ -955,6 +955,10 @@
   resultsEl.addEventListener("click", function(e){
     var card = e.target.closest("[data-open]"); if(!card) return;
     lastFocus = card;
+    if(card.dataset.src === "sat" && window.XconnNative && XconnNative.openSatelliteChannel){
+      XconnNative.openSatelliteChannel(parseInt(card.dataset.num,10)||0, card.dataset.open);
+      return;
+    }
     if(card.dataset.streamId){
       var entry = realById[card.dataset.streamId];
       if(entry){ playReal(entry); return; }

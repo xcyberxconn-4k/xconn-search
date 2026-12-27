@@ -13,6 +13,12 @@ import android.webkit.JavascriptInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
+import android.content.ComponentName;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -78,7 +84,7 @@ public class MainActivity extends Activity {
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(60000);
                             conn.setInstanceFollowRedirects(false);
-                            conn.setRequestProperty("User-Agent", "XconnSearch/0.3.0 (Android TV)");
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.3.1 (Android TV)");
                             conn.setRequestProperty("Accept-Encoding", "gzip");
                             int code = conn.getResponseCode();
                             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -143,6 +149,15 @@ public class MainActivity extends Activity {
             });
         }
 
+
+        /** Open the device DVB app (LiveTV / DVBPlay) on a satellite channel number. */
+        @JavascriptInterface
+        public void openSatelliteChannel(final int number, final String name) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { tuneSatellite(number, name); }
+            });
+        }
+
         /** Start the one-shot phone setup page; returns JSON {ip,port,pin} or {error}. */
         @JavascriptInterface
         public String startSetupServer() {
@@ -180,6 +195,83 @@ public class MainActivity extends Activity {
         }
     }
 
+
+
+    private void tuneSatellite(int number, String name) {
+        PackageManager pm = getPackageManager();
+        List<String> candidates = new ArrayList<String>();
+        SharedPreferences prefs = getSharedPreferences("xconn", MODE_PRIVATE);
+        String winner = prefs.getString("dvbPackage", null);
+        if (winner != null) candidates.add(winner);
+        // Rank installed launcher/leanback apps by label (LiveTV, DVBPlay, ...)
+        List<ResolveInfo> found = new ArrayList<ResolveInfo>();
+        String[] cats = {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER};
+        for (String cat : cats) {
+            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
+            try { found.addAll(pm.queryIntentActivities(q, 0)); } catch (Exception ignored) {}
+        }
+        // sort by rank
+        java.util.Collections.sort(found, new java.util.Comparator<ResolveInfo>() {
+            @Override public int compare(ResolveInfo a, ResolveInfo b) {
+                int ra = DvbApps.rank(String.valueOf(a.loadLabel(getPackageManager())));
+                int rb = DvbApps.rank(String.valueOf(b.loadLabel(getPackageManager())));
+                if (ra < 0) ra = 99; if (rb < 0) rb = 99;
+                return ra - rb;
+            }
+        });
+        for (ResolveInfo ri : found) {
+            String label = String.valueOf(ri.loadLabel(pm));
+            if (DvbApps.rank(label) < 0) continue;
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(getPackageName()) || candidates.contains(pkg)) continue;
+            candidates.add(pkg);
+        }
+        for (String pkg : DvbApps.KNOWN_PACKAGES) {
+            if (candidates.contains(pkg)) continue;
+            try { pm.getPackageInfo(pkg, 0); candidates.add(pkg); }
+            catch (Exception ignored) {}
+        }
+        for (String pkg : candidates) {
+            if (tryLaunchDvb(pm, pkg, number, name)) {
+                prefs.edit().putString("dvbPackage", pkg).apply();
+                return;
+            }
+        }
+        Toast.makeText(this, "ما لقيت تطبيق LiveTV أو DVBPlay على الجهاز",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private boolean tryLaunchDvb(PackageManager pm, String pkg, int number, String name) {
+        // (a) TvContract channel URI
+        try {
+            Intent tv = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("content://android.media.tv/channel/" + number));
+            tv.setPackage(pkg);
+            tv.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (pm.resolveActivity(tv, 0) != null) { startActivity(tv); return true; }
+        } catch (Exception ignored) {}
+        Intent launch = pm.getLeanbackLaunchIntentForPackage(pkg);
+        if (launch == null) launch = pm.getLaunchIntentForPackage(pkg);
+        if (launch == null) return false;
+        // (b) launch + channel extras
+        try {
+            Intent i = new Intent(launch);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            for (String key : DvbApps.CHANNEL_EXTRA_KEYS) {
+                i.putExtra(key, number);
+                i.putExtra(key + "_str", String.valueOf(number));
+            }
+            if (name != null) i.putExtra("channelName", name);
+            startActivity(i);
+            return true;
+        } catch (Exception ignored) {}
+        // (c) plain launch
+        try {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
 
     private String deviceIp() {
         try {
