@@ -180,6 +180,11 @@ Installs as a normal app from the device app store or an APK, **with no develope
 - **English:** **⚽ فريقي (My team)** header button: pick a favorite team (Saudi + international, or custom). An elegant next-match card appears on the home screen with teams, competition, Saudi kickoff time, Arabic countdown, and the broadcasting channel **from your own IPTV subscription** (sports-channel matching such as SSC/beIN/Thmanyah plus your provider's EPG via `get_short_epg` near kickoff) — tap to play, all in one app. A slim banner appears within 15 minutes of kickoff or while live. Fixtures from TheSportsDB, cached locally for offline use. **Remote:** logical D-pad navigation everywhere (header, search, panels, team picker), always-visible focus ring, modal focus trap inside open panels, scroll-into-view on focus, and Back closes panels instead of exiting — no mouse mode needed. No developer options.
 
 
+## v0.5.5 — كيبورد الخانات بزر OK / Form keyboard only on OK
+
+- **بالعربي:** الوقوف على خانة (اسم الاشتراك، رابط السيرفر، اسم المستخدم، كلمة المرور، رابط M3U، فريق مخصص) ما عاد يطلّع الكيبورد من نفسه. الخانات مقفولة للتحرير (readonly) والتنقّل بينها بالأسهم، وإذا ضغطت OK على الخانة يظهر الكيبورد للكتابة، وزر Next في الكيبورد ينقلك للخانة اللي بعدها والكيبورد باقي، وDone أو الرجوع يخفي الكيبورد ويرجع الخانة مقفولة والتركيز عليها — بدون ضغط Exit كل مرة. حدّث من داخل التطبيق أو Downloader. بدون خيارات مطوّر.
+- **English:** Focusing a form field (subscription name, server, username, password, M3U link, custom team) no longer pops the keyboard by itself. Fields are readonly and D-pad navigable; pressing OK on a field shows the keyboard for typing, the IME Next key moves to the next field keeping the keyboard open, and Done/Back hides it, restores readonly, and keeps focus on the field — no repeated Exit presses. Update in-app or via Downloader. No developer options.
+
 ## v0.5.4 — التشخيص مخفي خلف زر / Diagnostics hidden behind a button
 
 - **بالعربي:** نصوص التشخيص (آخر إضافة من الجوال وآخر تحويل قناة) ما عاد تظهر في لوحة الاشتراكات من نفسها وتشوّه الشاشة. صارت مخفية خلف زر صغير **«التشخيص»** أسفل اللوحة: ما تظهر إلا إذا وقفت على الزر بالريموت وضغطت OK، وضغطة ثانية تخفيها، وكل ما فتحت اللوحة ترجع مخفية. جمع بيانات التشخيص نفسه ما تغيّر. حدّث من داخل التطبيق أو Downloader. بدون خيارات مطوّر.

@@ -95,6 +95,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setEditing(final boolean editing) { editingText = editing; }
 
+        /* v0.5.5: page asks for the IME only after OK on a form field */
+        @JavascriptInterface
+        public void showKeyboard() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (webView == null) return;
+                    webView.requestFocus();
+                    android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.showSoftInput(webView,
+                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void hideKeyboard() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (webView == null) return;
+                    android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.hideSoftInputFromWindow(
+                        webView.getWindowToken(), 0);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void fetchText(final String url, final String callbackId) {
             fetchTextUa(url, "", callbackId);

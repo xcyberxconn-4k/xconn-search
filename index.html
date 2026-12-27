@@ -537,7 +537,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.4 — تشخيص مخفي خلف زر + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.5.5 — كيبورد الخانات بزر OK + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
@@ -575,7 +575,7 @@
     <p class="desc">اختر فريق من كل دوري يعجبك — سعودي، إنجليزي، إسباني، أوروبي — واضغط مرة ثانية للإلغاء. بطاقات مبارياتهم الجاية تظهر في الرئيسية مرتبة بالأقرب، مع القناة الناقلة من اشتراكك أنت.</p>
     <div class="team-grid" id="teamGrid"></div>
     <div class="team-custom">
-      <input id="teamCustom" data-focusable type="text" autocomplete="off" placeholder="فريق ثاني؟ اكتب اسمه بالإنجليزي أو العربي">
+      <input id="teamCustom" data-focusable type="text" readonly enterkeyhint="done" autocomplete="off" placeholder="فريق ثاني؟ اكتب اسمه بالإنجليزي أو العربي">
       <button type="button" class="btn primary" id="teamCustomSave" data-focusable>إضافة الفريق</button>
     </div>
     <div class="upd-actions">
@@ -631,11 +631,11 @@
       <button type="button" class="sub-mode" data-focusable data-submode="m3u" aria-selected="false">رابط M3U</button>
     </div>
     <div class="sub-form">
-      <div class="full"><label for="subName">اسم الاشتراك (اختياري)</label><input id="subName" data-focusable type="text" autocomplete="off" placeholder="اشتراكي" style="direction:rtl;text-align:right"></div>
-      <div class="full" data-xtream><label for="subServer">رابط السيرفر</label><input id="subServer" data-focusable type="url" autocomplete="off" placeholder="http://example.com:8080"></div>
-      <div data-xtream><label for="subUser">اسم المستخدم</label><input id="subUser" data-focusable type="text" autocomplete="off"></div>
-      <div data-xtream><label for="subPass">كلمة المرور</label><input id="subPass" data-focusable type="password" autocomplete="off"></div>
-      <div class="full" data-m3u hidden><label for="subM3u">رابط قائمة M3U</label><input id="subM3u" data-focusable type="url" autocomplete="off" placeholder="http://example.com/playlist.m3u"></div>
+      <div class="full"><label for="subName">اسم الاشتراك (اختياري)</label><input id="subName" data-focusable type="text" readonly enterkeyhint="next" autocomplete="off" placeholder="اشتراكي" style="direction:rtl;text-align:right"></div>
+      <div class="full" data-xtream><label for="subServer">رابط السيرفر</label><input id="subServer" data-focusable type="url" readonly enterkeyhint="next" autocomplete="off" placeholder="http://example.com:8080"></div>
+      <div data-xtream><label for="subUser">اسم المستخدم</label><input id="subUser" data-focusable type="text" readonly enterkeyhint="next" autocomplete="off"></div>
+      <div data-xtream><label for="subPass">كلمة المرور</label><input id="subPass" data-focusable type="password" readonly enterkeyhint="done" autocomplete="off"></div>
+      <div class="full" data-m3u hidden><label for="subM3u">رابط قائمة M3U</label><input id="subM3u" data-focusable type="url" readonly enterkeyhint="done" autocomplete="off" placeholder="http://example.com/playlist.m3u"></div>
     </div>
     <div class="sub-actions">
       <button type="button" class="btn primary" id="subAdd" data-focusable>إضافة وتحميل الاشتراك</button>
@@ -1269,6 +1269,7 @@
   document.addEventListener("focusin", function(e){ ensureVisible(e.target); });
   /* Android Back (native calls this): close topmost UI, else let app exit */
   window.__xconnBack = function(){
+    if(editingField){ stopEditing(true); return true; }
     var banner = document.getElementById("matchBanner");
     if(banner && !banner.hidden){ banner.hidden = true; return true; }
     if(!overlay.hidden){ closeOverlay(); return true; }
@@ -1299,6 +1300,7 @@
         if(target) target.focus();
         return true;
       }
+      if(act && isFormField(act)){ if(act.readOnly) startEditing(act); else advanceField(act); return true; }
       if(act && act !== document.body && act.click){ act.click(); return true; }
       var first = focusables()[0];
       if(first) first.focus();
@@ -1352,15 +1354,87 @@
     }
     if(handleRemoteKey(key)) e.preventDefault();
   });
-  /* tell native when a real text field is being edited, so DPAD/ENTER go
-     to the system keyboard instead of the page while typing */
-  function reportEditing(){
-    var a = document.activeElement;
-    var editing = !!(a && a.tagName === "INPUT" && a.id !== "q" && !a.readOnly);
-    try{ if(window.XconnNative && XconnNative.setEditing) XconnNative.setEditing(editing); }catch(err){}
+  /* v0.5.5 form keyboard only on OK (Hassan): focusing a field must NOT
+     pop the keyboard. Fields are readonly until OK; OK makes the field
+     editable + shows IME; IME Next (Tab/Enter) moves to the next field
+     keeping the keyboard; Done/Back hides it and restores readonly.
+     Native is told via setEditing so DPAD/ENTER go to the IME while typing. */
+  var FORM_FIELD_IDS = ["subName","subServer","subUser","subPass","subM3u","teamCustom"];
+  var editingField = null;
+  function isFormField(el){
+    return !!(el && el.tagName === "INPUT" && FORM_FIELD_IDS.indexOf(el.id) >= 0);
   }
-  document.addEventListener("focusin", reportEditing);
-  document.addEventListener("focusout", function(){ setTimeout(reportEditing, 0); });
+  function visibleFormFields(){
+    return FORM_FIELD_IDS.map(function(id){ return document.getElementById(id); })
+      .filter(function(el){ return el && !(el.closest && el.closest("[hidden]")); });
+  }
+  function nativeKeyboard(show){
+    try{
+      if(window.XconnNative){
+        if(show && XconnNative.showKeyboard) XconnNative.showKeyboard();
+        if(!show && XconnNative.hideKeyboard) XconnNative.hideKeyboard();
+      }
+    }catch(err){}
+  }
+  function syncEditing(){
+    try{ if(window.XconnNative && XconnNative.setEditing)
+      XconnNative.setEditing(!!editingField); }catch(err){}
+  }
+  function startEditing(field){
+    if(editingField && editingField !== field) editingField.readOnly = true;
+    editingField = field;
+    field.readOnly = false;
+    if(document.activeElement !== field) field.focus();
+    syncEditing();
+    nativeKeyboard(true);
+    setTimeout(function(){ try{ field.scrollIntoView({block:"center",behavior:"auto"}); }catch(e){} }, 60);
+  }
+  function stopEditing(keepFocus){
+    if(!editingField) return;
+    var f = editingField; editingField = null;
+    f.readOnly = true;
+    syncEditing();
+    nativeKeyboard(false);
+    if(keepFocus && document.activeElement !== f) f.focus();
+  }
+  function advanceField(field){
+    var fields = visibleFormFields().filter(function(el){
+      /* teamCustom is its own single-field form; subscription fields chain */
+      return (field.id === "teamCustom") === (el.id === "teamCustom");
+    });
+    var i = fields.indexOf(field);
+    var next = i >= 0 ? fields[i+1] : null;
+    if(next) startEditing(next);       /* Next: keyboard stays open */
+    else stopEditing(true);            /* Done: hide + readonly, focus stays */
+  }
+  document.addEventListener("click", function(e){
+    if(isFormField(e.target) && e.target.readOnly) startEditing(e.target);
+  });
+  window.__xconnStopEditing = function(){ if(editingField){ stopEditing(true); return true; } return false; };
+  /* IME Next usually arrives as Tab; Done/Enter as Enter keydown */
+  document.addEventListener("keydown", function(e){
+    if(!editingField) return;
+    if(e.key === "Tab" || e.key === "Enter"){
+      e.preventDefault();
+      advanceField(editingField);
+    }
+  }, true);
+  document.addEventListener("focusin", function(e){
+    var a = e.target;
+    if(editingField && a !== editingField){
+      if(isFormField(a)){ /* IME moved focus itself: keep keyboard, switch field */
+        editingField.readOnly = true;
+        editingField = a; a.readOnly = false; syncEditing(); nativeKeyboard(true);
+      } else stopEditing(false);
+    }
+  });
+  /* keyboard dismissed from IME (Exit/Back): viewport grows back -> readonly */
+  var lastVh = window.innerHeight;
+  window.addEventListener("resize", function(){
+    var vh = window.innerHeight;
+    if(editingField && vh > lastVh + 120) stopEditing(true);
+    lastVh = vh;
+  });
 
   /* ---------------- real IPTV subscriptions ---------------- */
   var realEntries = [];
@@ -1885,7 +1959,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.4-prototype";
+    return "0.5.5-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
