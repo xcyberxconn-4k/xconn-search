@@ -13,7 +13,6 @@ import android.webkit.JavascriptInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
-import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -32,14 +31,6 @@ import java.util.Collections;
 import java.util.Map;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.database.Cursor;
-import android.media.tv.TvContract;
-import android.media.tv.TvInputInfo;
-import android.media.tv.TvInputManager;
-import android.media.tv.TvView;
-import android.os.Handler;
-import android.os.Looper;
-import android.widget.FrameLayout;
 import org.json.JSONArray;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -300,31 +291,6 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface
-        public boolean accessibilityEnabled() { return isTuneServiceEnabled(); }
-
-        @JavascriptInterface
-        public String lastTuneDiagnostic() { return KeyInjector.diagnostic(MainActivity.this); }
-
-        @JavascriptInterface
-        public void openAccessibilitySettings() {
-            runOnUiThread(new Runnable() {
-                @Override public void run() {
-                    try {
-                        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(i);
-                        Toast.makeText(MainActivity.this,
-                            "فعّل: خدمة تحويل قنوات Xconn Search", Toast.LENGTH_LONG).show();
-                    } catch (Exception e) {
-                        Toast.makeText(MainActivity.this,
-                            "افتح الإعدادات > إمكانية الوصول وفعّل خدمة Xconn Search",
-                            Toast.LENGTH_LONG).show();
-                    }
-                }
-            });
-        }
-
         /** Start the one-shot phone setup page; returns JSON {ip,port,pin} or {error}. */
         @JavascriptInterface
         public String startSetupServer() {
@@ -571,111 +537,14 @@ public class MainActivity extends Activity {
         });
     }
 
-    private boolean isTuneServiceEnabled() {
-        try {
-            String enabled = Settings.Secure.getString(getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            if (enabled == null) return false;
-            String mine = getPackageName() + "/" + TuneAccessibilityService.class.getName();
-            String mineShort = getPackageName() + "/.TuneAccessibilityService";
-            for (String part : enabled.split(":")) {
-                if (part.equalsIgnoreCase(mine) || part.equalsIgnoreCase(mineShort)) return true;
-            }
-        } catch (Exception ignored) {}
-        return TuneAccessibilityService.instance != null;
-    }
-
-    private TvView tvOverlay;
-    private boolean tvTuneSettled;
-
-    /**
-     * Layer 1: official Android TV route — find a tuner TvInput, resolve the
-     * channel by display number via TvContract, and tune inside our own TvView.
-     * Only activates when input AND channel are actually resolvable (channel
-     * listing usually needs a privileged permission, so on many boxes this
-     * quietly returns false and the DVB-app layers take over).
-     */
-    private boolean tryTvViewTune(final int number, final String name) {
-        try {
-            TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
-            if (tim == null) return false;
-            String tunerInput = null;
-            for (TvInputInfo info : tim.getTvInputList()) {
-                if (info.getType() == TvInputInfo.TYPE_TUNER) { tunerInput = info.getId(); break; }
-            }
-            if (tunerInput == null) return false;
-            Uri channelUri = null;
-            Cursor c = null;
-            try {
-                c = getContentResolver().query(TvContract.Channels.CONTENT_URI,
-                        new String[]{TvContract.Channels._ID,
-                                TvContract.Channels.COLUMN_DISPLAY_NUMBER,
-                                TvContract.Channels.COLUMN_INPUT_ID},
-                        null, null, null);
-                if (c != null) {
-                    while (c.moveToNext()) {
-                        String disp = c.getString(1);
-                        if (disp != null && disp.trim().equals(String.valueOf(number))) {
-                            channelUri = TvContract.buildChannelUri(c.getLong(0));
-                            if (c.getString(2) != null) tunerInput = c.getString(2);
-                            break;
-                        }
-                    }
-                }
-            } finally { if (c != null) c.close(); }
-            if (channelUri == null) return false;
-            final String inputId = tunerInput;
-            final Uri uri = channelUri;
-            tvTuneSettled = false;
-            tvOverlay = new TvView(this);
-            tvOverlay.setCallback(new TvView.TvInputCallback() {
-                @Override public void onVideoAvailable(String input) {
-                    tvTuneSettled = true;
-                    Toast.makeText(MainActivity.this,
-                            "قناة " + number + (name != null ? " · " + name : "") + " — رجوع للإغلاق",
-                            Toast.LENGTH_SHORT).show();
-                }
-                @Override public void onVideoUnavailable(String input, int reason) {
-                    if (!tvTuneSettled) { tvTuneSettled = true; closeTvOverlay(); launchDvbLayers(number, name); }
-                }
-            });
-            FrameLayout root = new FrameLayout(this);
-            root.addView(webView);
-            root.addView(tvOverlay, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            setContentView(root);
-            tvOverlay.requestFocus();
-            tvOverlay.tune(inputId, uri);
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override public void run() {
-                    if (!tvTuneSettled) { tvTuneSettled = true; closeTvOverlay(); launchDvbLayers(number, name); }
-                }
-            }, 6000);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void closeTvOverlay() {
-        try {
-            if (tvOverlay != null) { tvOverlay.reset(); tvOverlay = null; }
-            if (webView != null) {
-                if (webView.getParent() instanceof android.view.ViewGroup) {
-                    ((android.view.ViewGroup) webView.getParent()).removeView(webView);
-                }
-                setContentView(webView);
-                webView.requestFocus();
-            }
-        } catch (Exception ignored) {}
-    }
-
     private void tuneSatellite(int number, String name) {
-        if (tryTvViewTune(number, name)) return;
+        // v0.6.1: satellite tuning service removed (firmware ignores synthetic
+        // keys, manufacturer route abandoned). Open-only: launch the DVB app
+        // and honestly tell the user to pick the channel number there.
         launchDvbLayers(number, name);
     }
 
-    /** Layers 2-3: launch LiveTV/DVBPlay, then digit-key sequence attempt. */
+    /** Launch LiveTV/DVBPlay only (no key injection). */
     private void launchDvbLayers(final int number, String name) {
         PackageManager pm = getPackageManager();
         List<String> candidates = new ArrayList<String>();
@@ -713,32 +582,9 @@ public class MainActivity extends Activity {
         for (String pkg : candidates) {
             if (tryLaunchDvb(pm, pkg, number, name)) {
                 prefs.edit().putString("dvbPackage", pkg).apply();
-                KeyInjector.armPending(number, pkg);
-                if (!isTuneServiceEnabled()) {
-                    // No accessibility timing: try keys after a fixed delay.
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override public void run() {
-                            if (!KeyInjector.sequenceDone) {
-                                KeyInjector.sendChannelKeys(MainActivity.this, number,
-                                    new KeyInjector.Done() {
-                                        @Override public void onDone(final boolean ok, String diag) {
-                                            runOnUiThread(new Runnable() {
-                                                @Override public void run() {
-                                                    Toast.makeText(MainActivity.this,
-                                                        ok ? "أرسلنا رقم القناة " + number + " بعدة طرق — إذا ما تغيّرت القناة فالسوفتوير ما قبل كتابة الرقم"
-                                                           : "فتحنا LiveTV/DVBPlay بس السوفتوير ما قبل كتابة الرقم — يحتاج ربط رسمي من المصنع",
-                                                        Toast.LENGTH_LONG).show();
-                                                }
-                                            });
-                                        }
-                                    });
-                            }
-                        }
-                    }, 4000);
-                    Toast.makeText(this,
-                        "فعّل خدمة تحويل القنوات من زر «خدمة التحويل» لتحويل أدق",
-                        Toast.LENGTH_LONG).show();
-                }
+                Toast.makeText(this,
+                    "فتحنا تطبيق القنوات — اختر القناة رقم " + number + " بالريموت",
+                    Toast.LENGTH_LONG).show();
                 return;
             }
         }
@@ -816,7 +662,7 @@ public class MainActivity extends Activity {
            reaches JS — forcing mouse mode. While a text field is being
            edited, keys pass through so the system keyboard keeps working.
            Media/volume keys always pass through. */
-        if (webView != null && !editingText && tvOverlay == null
+        if (webView != null && !editingText
                 && isRemoteKey(event.getKeyCode())) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 final int code = event.getKeyCode();
@@ -831,7 +677,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (tvOverlay != null) { tvTuneSettled = true; closeTvOverlay(); return; }
         if (webView != null) {
             // Let the page close its topmost panel/banner first (remote Back).
             webView.evaluateJavascript(

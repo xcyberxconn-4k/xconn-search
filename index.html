@@ -523,13 +523,25 @@
     text-align:right;box-shadow:0 24px 80px rgba(0,0,0,.65);max-height:calc(100vh - 120px);overflow-y:auto}
   .today-panel h2{margin:0 0 6px;font-size:26px;font-weight:900}
   .today-panel .desc{color:var(--muted);line-height:1.8;margin:0 0 14px}
-  .today-list{display:grid;gap:12px}
-  .today-match{border:1px solid var(--line);border-radius:18px;padding:16px 18px;
+  .today-list{display:grid;gap:8px}
+  .today-match{border:1px solid var(--line);border-radius:14px;padding:10px 14px;
     background:linear-gradient(135deg,rgba(255,196,0,.07),rgba(52,211,153,.05)),var(--panel2)}
   .today-match.fav{border-color:rgba(255,196,0,.65)}
-  .today-match .mc-teams{margin:8px 0 4px}
-  .today-match .mc-team{font-size:clamp(19px,2.8vw,27px)}
-  .today-freq{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:8px}
+  .today-match .mc-teams{margin:4px 0 2px;gap:10px}
+  .today-match .mc-team{font-size:clamp(16px,2.2vw,21px);min-width:0;overflow-wrap:anywhere}
+  .today-match .mc-vs{width:38px;height:38px;font-size:13px}
+  .today-match .mc-count{font-size:15px}
+  .today-match .mc-ch-label{margin:8px 0 6px;font-size:13px}
+  .today-match .mc-ch{min-height:40px;padding:8px 12px;font-size:14px}
+  .mc-team bdi,.mc-ch bdi{unicode-bidi:isolate}
+  .today-freq{color:var(--muted);font-size:13px;font-weight:700;margin-top:6px}
+  .team-search-results{display:grid;gap:8px;margin-top:12px}
+  .team-search-results:empty{display:none}
+  .team-result{display:flex;align-items:center;gap:10px;text-align:right;width:100%;
+    border:1px solid rgba(255,196,0,.5);background:var(--panel2);color:var(--ink);
+    border-radius:14px;padding:11px 14px;font-weight:900;font-size:16px;min-height:48px}
+  .team-result small{color:var(--muted);font-weight:700;margin-inline-start:auto}
+  .team-result bdi{unicode-bidi:isolate}
   .today-empty{color:var(--muted);font-weight:700;line-height:1.9;padding:18px;text-align:center}
   /* v0.5.0 remote: focus ring always visible (TV remotes don't trigger :focus-visible reliably) */
   button:focus, .card:focus, .chip:focus, .tab:focus, .kb-key:focus, .icon-btn:focus,
@@ -552,13 +564,12 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.6.0 — مباريات اليوم + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.6.1 — مباريات اليوم + بحث الفرق</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
-    <button type="button" class="btn" id="tuneToggle" data-focusable>تفعيل خدمة التحويل</button>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
     <div class="clock" aria-hidden="true">
       <div class="time" id="clockTime">--:--</div>
@@ -604,8 +615,9 @@
     <div class="team-grid" id="teamGrid"></div>
     <div class="team-custom">
       <input id="teamCustom" data-focusable type="text" readonly enterkeyhint="done" autocomplete="off" placeholder="فريق ثاني؟ اكتب اسمه بالإنجليزي أو العربي">
-      <button type="button" class="btn primary" id="teamCustomSave" data-focusable>إضافة الفريق</button>
+      <button type="button" class="btn primary" id="teamCustomSave" data-focusable>بحث وإضافة</button>
     </div>
+    <div class="team-search-results" id="teamSearchResults" aria-label="نتائج بحث الفريق"></div>
     <div class="upd-actions">
       <button type="button" class="btn" id="teamRemove" data-focusable>إزالة كل الفرق</button>
       <button type="button" class="btn" id="teamClose" data-focusable>إغلاق ✕</button>
@@ -683,7 +695,6 @@
     </div>
     <div id="diagBox" hidden>
       <div class="tune-diag" id="phoneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
-      <div class="tune-diag" id="tuneDiag" dir="ltr" style="text-align:left;white-space:pre-wrap;font-family:monospace;font-size:13px;opacity:.85;margin-top:14px"></div>
     </div>
     <div class="sub-list" id="subList"></div>
   </section>
@@ -1175,7 +1186,7 @@
   var ovNote = document.getElementById("ovNote");
   var ovScreen = document.getElementById("ovScreen");
   var NOTES = {
-    sat:"يفتح LiveTV/DVBPlay ويكتب رقم القناة مثل الريموت — فعّل خدمة التحويل مرة وحدة من الإعدادات.",
+    sat:"يفتح تطبيق القنوات LiveTV/DVBPlay — اختر رقم القناة بالريموت هناك.",
     iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
     tube:"يفتح البحث داخل XconnTube.",
     plat:"يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
@@ -1930,12 +1941,6 @@
   var subPanel = document.getElementById("subPanel");
   var subToggle = document.getElementById("subToggle");
   var isTV = document.documentElement.dataset.hatchTarget === "tv";
-  function refreshTuneDiag(){
-    var el=document.getElementById("tuneDiag"); if(!el) return;
-    var d="";
-    try{ if(window.XconnNative && XconnNative.lastTuneDiagnostic) d=XconnNative.lastTuneDiagnostic()||""; }catch(e){}
-    el.textContent = d ? ("تشخيص آخر تحويل قناة:\n"+d) : "";
-  }
   /* v0.5.4: diagnostics hidden unless OK pressed on «التشخيص» button */
   var diagToggle = document.getElementById("diagToggle");
   var diagBox = document.getElementById("diagBox");
@@ -1945,7 +1950,7 @@
       diagBox.hidden = !open;
       diagToggle.setAttribute("aria-expanded", String(open));
       diagToggle.textContent = open ? "التشخيص ▾" : "التشخيص ▸";
-      if(open){ refreshTuneDiag(); phoneDiagRender(); }
+      if(open){ phoneDiagRender(); }
       if(typeof invalidateNavCache === "function") invalidateNavCache();
     });
   }
@@ -1955,7 +1960,6 @@
       /* diagnostics stay hidden until OK on «التشخيص» */
       if(diagBox){ diagBox.hidden = true; }
       if(diagToggle){ diagToggle.setAttribute("aria-expanded","false"); diagToggle.textContent = "التشخيص ▸"; }
-      refreshTuneDiag();
     }
     subToggle.setAttribute("aria-expanded", String(open));
     if(open){ var f = document.getElementById("subName"); if(f) f.focus(); }
@@ -1965,21 +1969,6 @@
   else subToggle.setAttribute("aria-expanded","true");
   subToggle.addEventListener("click", function(){ setSubPanel(subPanel.hidden); });
 
-  /* ---- satellite tune accessibility service status ---- */
-  var tuneToggle = document.getElementById("tuneToggle");
-  function refreshTuneStatus(){
-    var on = false;
-    try { on = !!(window.XconnNative && XconnNative.accessibilityEnabled && XconnNative.accessibilityEnabled()); } catch(e){}
-    tuneToggle.textContent = on ? "خدمة التحويل: مفعّلة ✓" : "تفعيل خدمة التحويل";
-    tuneToggle.setAttribute("aria-pressed", String(on));
-  }
-  tuneToggle.addEventListener("click", function(){
-    if(window.XconnNative && XconnNative.openAccessibilitySettings){
-      XconnNative.openAccessibilitySettings();
-    }
-  });
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshTuneStatus(); });
-  refreshTuneStatus();
 
   /* ---- in-app updater (Hassan's GitHub releases only) ---- */
   var updPanel=document.getElementById("updPanel"), updBtn=document.getElementById("updateBtn"),
@@ -1990,7 +1979,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.6.0-prototype";
+    return "0.6.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -2348,6 +2337,43 @@
     for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].terms;
     return [en];
   }
+  /* v0.6.1 custom-team database search (pure helpers, unit-tested) */
+  function arabicTeamQuery(q){
+    var n = norm(q);
+    for(var i=0;i<TEAMS.length;i++){
+      var t = TEAMS[i];
+      if(norm(t.ar) === n) return t.en;
+      for(var j=0;j<t.terms.length;j++)
+        if(norm(t.terms[j]) === n) return t.en;
+    }
+    return String(q||"").trim();
+  }
+  function knownArabicFor(en, fallback){
+    for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].ar;
+    return fallback || en;
+  }
+  function parseTeamSearch(json, input){
+    var list = null;
+    try{ list = (typeof json === "string" ? JSON.parse(json) : json); }catch(e){ return []; }
+    var teams = list && list.teams;
+    if(!Array.isArray(teams)) return [];
+    var out = [], seen = {};
+    teams.forEach(function(t){
+      if(!t || !t.strTeam || !t.idTeam) return;
+      if(t.strSport && norm(t.strSport) !== "soccer") return;
+      var en = String(t.strTeam).trim();
+      if(!en || seen[norm(en)]) return;
+      seen[norm(en)] = 1;
+      var ar = knownArabicFor(en, /[\u0600-\u06FF]/.test(String(input||"")) ? String(input).trim() : en);
+      var terms = [en, ar];
+      TEAMS.forEach(function(x){ if(x.en === en) terms = terms.concat(x.terms); });
+      if(input) terms.push(String(input).trim());
+      out.push({ar:ar, en:en, id:String(t.idTeam), league:"custom",
+        leagueName:String(t.strLeague||""), country:String(t.strCountry||""),
+        terms:terms.filter(function(v,i,a){ return v && a.indexOf(v) === i; })});
+    });
+    return out.slice(0, 8);
+  }
   /* MATCH-END */
 
   var favTeams = [];
@@ -2414,7 +2440,7 @@
       ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
         + chs.map(function(c){
             return '<button type="button" class="mc-ch" data-focusable data-open="'+esc(c.entry.title)
-              +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+esc(c.entry.title)
+              +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+'<bdi dir="auto">'+esc(c.entry.title)+'</bdi>'
               +(c.epgTitle ? ' <small>· الدليل: '+esc(c.epgTitle)+'</small>'
                 : c.why ? ' <small>· '+esc(c.why)+'</small>' : '')
               +'</button>';
@@ -2427,9 +2453,9 @@
       + (ev.comp ? ' · '+esc(ev.comp) : '')+'</span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
       + '<span class="mc-when">'+esc(when)+' بتوقيت السعودية</span></div>'
-      + '<div class="mc-teams"><span class="mc-team">'+esc(teamArName(ev.home))+'</span>'
+      + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + '<span class="mc-vs">ضد</span>'
-      + '<span class="mc-team">'+esc(teamArName(ev.away))+'</span></div>'
+      + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
       + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
       + chHtml + '</section>';
   }
@@ -2594,14 +2620,50 @@
     if(!t) return;
     toggleTeam({ar:t.ar, en:t.en, terms:(t.terms||[t.en]).slice(), league:t.league||"", id:t.id||""});
   });
+  var pendingTeamResults = [];
+  function renderTeamResults(){
+    var box = document.getElementById("teamSearchResults");
+    box.innerHTML = pendingTeamResults.map(function(t, i){
+      var meta = [t.leagueName, t.country].filter(Boolean).join(" · ");
+      return '<button type="button" class="team-result" data-focusable data-team-result="'+i+'">'
+        + (isFav(t.en) ? "✓ " : "＋ ") + '<bdi dir="auto">'+esc(t.ar)+'</bdi>'
+        + (t.ar !== t.en ? ' <bdi dir="auto">('+esc(t.en)+')</bdi>' : '')
+        + (meta ? '<small><bdi dir="auto">'+esc(meta)+'</bdi></small>' : '')
+        + '</button>';
+    }).join("");
+    invalidateNavCache();
+  }
+  document.getElementById("teamSearchResults").addEventListener("click", function(e){
+    var b = e.target.closest("[data-team-result]"); if(!b) return;
+    var t = pendingTeamResults[+b.dataset.teamResult]; if(!t) return;
+    if(isFav(t.en)){ teamStatus.textContent = t.ar + " موجود أصلًا في فرقك."; return; }
+    document.getElementById("teamCustom").value = "";
+    pendingTeamResults = []; renderTeamResults();
+    toggleTeam({ar:t.ar, en:t.en, terms:t.terms.slice(), league:"custom", id:t.id});
+  });
   document.getElementById("teamCustomSave").addEventListener("click", function(){
     var input = document.getElementById("teamCustom");
     var v = input.value.trim();
     if(!v){ teamStatus.textContent = "اكتب اسم الفريق أول."; input.focus(); return; }
-    if(isFav(v)){ teamStatus.textContent = v + " موجود أصلًا في فرقك."; return; }
-    input.value = "";
-    toggleTeam({ar:v, en:v, terms:[v], league:"custom"});
-    input.focus();
+    var query = arabicTeamQuery(v);
+    teamStatus.textContent = "جارٍ البحث عن «" + v + "» في قاعدة البيانات…";
+    pendingTeamResults = []; renderTeamResults();
+    fetchText("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t="
+      + encodeURIComponent(query), function(ok, payload){
+      pendingTeamResults = ok ? parseTeamSearch(payload, v) : [];
+      renderTeamResults();
+      if(pendingTeamResults.length){
+        teamStatus.textContent = "لقينا " + pendingTeamResults.length
+          + " نتيجة — اختر فريقك بالأسهم واضغط OK للإضافة.";
+        var first = document.querySelector("#teamSearchResults .team-result");
+        if(first) first.focus();
+      }else{
+        teamStatus.textContent = ok
+          ? "ما لقينا فريق بهالاسم في قاعدة البيانات — جرّب الاسم بالإنجليزي أو جزء منه."
+          : "تعذّر البحث الحين — تأكد من النت وحاول مرة ثانية.";
+        input.focus();
+      }
+    });
   });
   document.getElementById("teamRemove").addEventListener("click", function(){
     favTeams = []; matchStates = {};
@@ -2635,7 +2697,7 @@
       ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
         + chs.map(function(c){
             return '<button type="button" class="mc-ch" data-focusable data-open="'+esc(c.entry.title)
-              +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+esc(c.entry.title)+'</button>';
+              +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+'<bdi dir="auto">'+esc(c.entry.title)+'</bdi>'+'</button>';
           }).join("") + '</div>'
         + (freqForChannel(chs[0].entry.title)
             ? '<div class="today-freq">📡 تردد القناة على الساتلايت: '+esc(freqForChannel(chs[0].entry.title))+' — تأكد منه قبل البحث اليدوي.</div>' : '')
@@ -2646,9 +2708,9 @@
       + '<div class="mc-top"><span class="mc-comp">'+(fav?'⭐ ':'')+esc(ev.comp)+'</span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
       + '<span class="mc-when">🕐 '+esc(time)+' بتوقيت السعودية</span></div>'
-      + '<div class="mc-teams"><span class="mc-team">'+esc(teamArName(ev.home))+'</span>'
+      + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + (score || '<span class="mc-vs">ضد</span>')
-      + '<span class="mc-team">'+esc(teamArName(ev.away))+'</span></div>'
+      + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
       + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
       + chHtml + '</article>';
   }

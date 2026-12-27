@@ -1,5 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_label">خدمة تحويل قنوات Xconn Search</string>
-    <string name="accessibility_service_description">تلاحظ فتح تطبيق القنوات (LiveTV/DVBPlay) بعد اختيار قناة من بحث Xconn Search، وتحاول كتابة رقم القناة مثل الريموت. ما تقرأ محتوى الشاشة ولا تجمع أي بيانات.</string>
 </resources>
