@@ -444,9 +444,10 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.3.0 — إضافة اشتراك من الجوال + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.3.2 — تحويل قنوات الساتلايت + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
+    <button type="button" class="btn" id="tuneToggle" data-focusable>خدمة التحويل: …</button>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
     <div class="clock" aria-hidden="true">
       <div class="time" id="clockTime">--:--</div>
@@ -584,7 +585,7 @@
 
   /* ---------------- demo catalog ---------------- */
   var SOURCES = {
-    sat:  {label:"ساتلايت — تجريبي", desc:"قائمة تجريبية — الضغط يفتح LiveTV/DVBPlay على رقم القناة", action:"يفتح LiveTV/DVBPlay على القناة"},
+    sat:  {label:"ساتلايت — تجريبي", desc:"قائمة تجريبية — الضغط يحوّل على رقم القناة في LiveTV/DVBPlay", action:"تحويل على القناة"},
     iptv: {label:"IPTV — تجريبي", desc:"بيانات تجريبية للعرض — اشتراكك الحقيقي يظهر فوق", action:"تشغيل"},
     real: {label:"IPTV — اشتراكك", desc:"نتائج حقيقية من اشتراكك المضاف — التشغيل في مشغّل الجهاز", action:"تشغيل في مشغّل الجهاز"},
     tube: {label:"XconnTube", desc:"نتائج يوتيوب بجودة لين 2160p HDR",              action:"تشغيل في XconnTube"},
@@ -945,7 +946,7 @@
   var ovNote = document.getElementById("ovNote");
   var ovScreen = document.getElementById("ovScreen");
   var NOTES = {
-    sat:"يفتح LiveTV/DVBPlay على قناة رقم "+""+" — التحويل الدقيق يعتمد على قبول تطبيق DVB لرقم القناة.",
+    sat:"يفتح LiveTV/DVBPlay ويكتب رقم القناة مثل الريموت — فعّل خدمة التحويل مرة وحدة من الإعدادات.",
     iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
     tube:"في الجهاز الحقيقي: يفتح المقطع داخل XconnTube بجودته الكاملة.",
     plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
@@ -1281,6 +1282,22 @@
   if(isTV) subPanel.hidden = true;
   else subToggle.setAttribute("aria-expanded","true");
   subToggle.addEventListener("click", function(){ setSubPanel(subPanel.hidden); });
+
+  /* ---- satellite tune accessibility service status ---- */
+  var tuneToggle = document.getElementById("tuneToggle");
+  function refreshTuneStatus(){
+    var on = false;
+    try { on = !!(window.XconnNative && XconnNative.accessibilityEnabled && XconnNative.accessibilityEnabled()); } catch(e){}
+    tuneToggle.textContent = on ? "خدمة التحويل: مفعّلة ✓" : "تفعيل خدمة التحويل";
+    tuneToggle.setAttribute("aria-pressed", String(on));
+  }
+  tuneToggle.addEventListener("click", function(){
+    if(window.XconnNative && XconnNative.openAccessibilitySettings){
+      XconnNative.openAccessibilitySettings();
+    }
+  });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshTuneStatus(); });
+  refreshTuneStatus();
   document.getElementById("subClose").addEventListener("click", function(){ setSubPanel(false); });
 
   /* ---------------- clock ---------------- */

@@ -27,6 +27,28 @@
 
 
 
+### v0.3.2 — تحويل القناة فعليًا (خدمة إمكانية وصول + طبقات احتياطية)
+
+تجربة v0.3.1 على الجهاز: LiveTV/DVBPlay يفتح لكنه يتجاهل رقم القناة ويرجع لآخر قناة. أندرويد ما يعطي تطبيقًا عاديًا أي طريقة رسمية لحقن أزرار ريموت داخل تطبيق ثاني، فنسخة v0.3.2 تجرّب طبقات بالترتيب:
+
+1. **TvView/TvContract الرسمية**: إذا وُجد مدخل تيونر وقناة برقم العرض المطلوب، تُعرض القناة داخل Xconn Search نفسه (رجوع للإغلاق). غالبًا تحتاج صلاحية مميزة لقائمة القنوات، فإذا ما انحلّت تتخطى بهدوء.
+2. **خدمة إمكانية وصول** «خدمة تحويل قنوات Xconn Search» (تفعيل مرة وحدة من زر «تفعيل خدمة التحويل» في الواجهة > الإعدادات > إمكانية الوصول، بدون خيارات مطوّر): تلاحظ فتح LiveTV/DVBPlay ثم تحاول كتابة رقم القناة + OK مثل الريموت عبر أمر `input keyevent` أو حقن InputManager — الاثنان يعتمدان على تساهل سوفتوير المصنّع.
+3. بدون تفعيل الخدمة: نفس محاولة الأزرار بعد تأخير ثابت.
+4. آخر حل: فتح تطبيق القنوات فقط (سلوك v0.3.1).
+
+الخدمة ما تقرأ محتوى الشاشة ولا تجمع بيانات. نجاح الطبقة الثانية على سوفتوير Xconn غير مضمون — تجربة الجهاز تحكم، والحل المضمون يبقى مواصفة ربط رسمية من المصنّع.
+
+### v0.3.2 — actual channel tuning (accessibility service + layered fallbacks)
+
+v0.3.1 device test: LiveTV/DVBPlay opens but ignores the channel number and returns to the last channel. Android gives a normal app no public API to inject remote keys into another app, so v0.3.2 tries layers in order:
+
+1. **Official TvView/TvContract**: if a tuner input and a channel with the requested display number resolve, the channel plays inside Xconn Search (Back closes). Channel listing usually needs a privileged permission, so this silently skips when unresolvable.
+2. **Accessibility service** "خدمة تحويل قنوات Xconn Search" (enable once via the in-app «تفعيل خدمة التحويل» button > Settings > Accessibility; no developer options): detects LiveTV/DVBPlay foreground, then tries typing the channel number + OK like a remote via `input keyevent` shell command or InputManager injection — both depend on firmware permissiveness.
+3. Service not enabled: same key attempt after a fixed delay.
+4. Last resort: launch the DVB app only (v0.3.1 behaviour).
+
+The service does not read screen content or collect data. Layer 2 success on Xconn firmware is not guaranteed — the device test decides; the guaranteed fix remains a manufacturer intent spec.
+
 ### v0.3.1 — تحويل قنوات الساتلايت إلى LiveTV / DVBPlay
 
 الضغط على قناة ساتلايت في النتائج يفتح تطبيق DVB على الجهاز ويرسل له رقم القناة. الجهاز فيه اسمان: **LiveTV** و **DVBPlay**، فالتطبيق يبحث عنهما بالاسم (ثم أي تطبيق DVB/Satellite) ويجرّب بالترتيب لين يفتح واحد، ويحفظ اللي نجح للمرة الجاية. قائمة القنوات ما زالت تجريبية؛ التحويل الدقيق على الرقم يعتمد على قبول تطبيق DVB لرقم القناة من تطبيق خارجي — تجربة الجهاز هي الحكم، وإذا فتح بدون تحويل نطلب مواصفة الربط الرسمية من المصنّع.
