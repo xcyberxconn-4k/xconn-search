@@ -37,7 +37,7 @@
     --radius:18px;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:auto} /* v0.5.3: instant TV scrolling, no animation queue lag */
   body{
     margin:0; background:
       radial-gradient(900px 480px at 85% -10%, rgba(255,196,0,.13), transparent 60%),
@@ -186,10 +186,10 @@
   .card{
     background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
     overflow:hidden;display:flex;flex-direction:column;text-align:right;width:100%;
-    color:var(--ink);padding:0;transition:transform .12s,border-color .12s;
+    color:var(--ink);padding:0;transition:border-color .06s;
   }
   .card:hover{border-color:#45454e}
-  .card:focus-visible{transform:scale(1.02);border-color:var(--yellow)}
+  .card:focus-visible{border-color:var(--yellow)}
   .poster{
     position:relative;aspect-ratio:16/8.2;display:flex;align-items:flex-end;
     padding:14px;overflow:hidden;
@@ -537,7 +537,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.2 — دوريات كاملة + ريموت أصلي + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.5.3 — ريموت سريع بدون لاق + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
@@ -875,7 +875,8 @@
     if(tokens.length){
       realEntries.forEach(function(it){ if(matches(it,tokens)) groups.real.push(it); });
       groups.real.sort(function(a,b){ return score(b,qn,tokens)-score(a,qn,tokens); });
-      if(groups.real.length > 120) groups.real = groups.real.slice(0,120);
+      groups.realTotal = groups.real.length;
+      if(groups.real.length > 60) groups.real = groups.real.slice(0,60); /* v0.5.3 render cap */
     }
     /* platforms: deep-link search cards — always available for a query,
        and shown as launchers when the box is empty */
@@ -959,13 +960,13 @@
     var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae)))
       ? focusSignature(ae) : "";
     var groups = groupedResults();
-    var direct = groups.sat.length + groups.iptv.length + groups.tube.length + groups.real.length;
+    var direct = groups.sat.length + groups.iptv.length + groups.tube.length + (groups.realTotal || groups.real.length);
     var total = direct + groups.plat.length;
     var q = state.q.trim();
 
     /* tabs with counts */
     var tabDefs = [["all","الكل",total],["sat","ساتلايت",groups.sat.length],
-                   ["iptv","IPTV",groups.iptv.length + groups.real.length],["tube","XconnTube",groups.tube.length],
+                   ["iptv","IPTV",groups.iptv.length + (groups.realTotal || groups.real.length)],["tube","XconnTube",groups.tube.length],
                    ["plat","المنصات",groups.plat.length]];
     tabsEl.innerHTML = tabDefs.map(function(t){
       return '<button type="button" class="tab" role="tab" data-focusable data-filter="'+t[0]+'" aria-selected="'+(state.filter===t[0])+'">'
@@ -991,7 +992,7 @@
       html += '<section class="group" aria-label="'+src.label+'">'
         + '<div class="group-head"><span class="group-ico">'+ICONS[k]+'</span>'
         + '<h2>'+src.label+'</h2><span class="desc">'+src.desc+'</span>'
-        + '<span class="gcount">'+items.length+' نتيجة</span></div>'
+        + '<span class="gcount">'+(k==="real" && groups.realTotal > items.length ? 'عرض '+items.length+' من '+groups.realTotal : items.length+' نتيجة')+'</span></div>'
         + '<div class="grid '+(k==="sat"?"sat-grid":k==="plat"?"plat-grid":"")+'">'
         + (k==="tube" && q ? cardHTML({src:"tube",title:"ابحث عن «"+q+"» في XconnTube",type:"بحث يوتيوب",meta:"يفتح XconnTube على نفس كلمة البحث",quality:"2160p HDR",h:0,searchQ:q}) : "")
         + items.map(function(it){ return k==="plat" ? platHTML(it) : cardHTML(it); }).join("")
@@ -1190,26 +1191,77 @@
     if(sp && !sp.hidden && document.documentElement.dataset.hatchTarget === "tv") return sp;
     return null;
   }
-  function focusables(){
-    var panel = openPanelEl();
-    return Array.prototype.slice.call(
-      document.querySelectorAll("[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button")
-    ).filter(function(el){
-      if(el.disabled || el.hidden) return false;
-      if(el.closest && el.closest("[hidden]")) return false;
-      var r = el.getBoundingClientRect();
-      if(r.width === 0 || r.height === 0) return false;
-      /* modal trap: while a panel is open the remote stays inside it */
-      if(panel && !panel.contains(el)) return false;
-      return true;
+  /* v0.5.3 lag fix: cache focusable elements + their rects. Previously
+     every remote press re-queried the DOM and called getBoundingClientRect
+     on every candidate while a smooth-scroll animation was running, so
+     rapid presses queued up and then jumped. Cache is invalidated on any
+     DOM child change, panel change, or resize; relative geometry stays
+     valid while the page scrolls (all rects shift together). */
+  var navCache = null;
+  function invalidateNavCache(){ navCache = null; }
+  if(window.MutationObserver){
+    /* narrow targets: clock/countdown text elsewhere must not bust cache */
+    var navObs = new MutationObserver(invalidateNavCache);
+    [resultsEl, tabsEl, chipsEl, kbEl,
+     document.getElementById("teamPanel"),
+     document.getElementById("subPanel"),
+     document.getElementById("updPanel"),
+     document.getElementById("overlay")].forEach(function(el){
+      if(el) navObs.observe(el, {childList:true, subtree:true});
     });
   }
-  /* keep the focused element visible inside scrolling panels/results */
-  document.addEventListener("focusin", function(e){
-    var el = e.target;
-    if(el && el.scrollIntoView && el !== qInput)
-      setTimeout(function(){ try{ el.scrollIntoView({block:"nearest", behavior:"smooth"}); }catch(err){} }, 30);
-  });
+  window.addEventListener("resize", invalidateNavCache);
+  function navScore(r, b, d){
+    var dx = (b.left + b.width/2) - (r.left + r.width/2);
+    var dy = (b.top + b.height/2) - (r.top + r.height/2);
+    var primary = dx*d[0] + dy*d[1];
+    if(primary < 8) return Infinity;
+    var perp = Math.abs(dx*d[1] - dy*d[0]);
+    var overlap = d[1] !== 0
+      ? (b.left < r.right && b.right > r.left)
+      : (b.top < r.bottom && b.bottom > r.top);
+    return primary + (overlap ? perp*0.35 : perp*2.2);
+  }
+  function focusableItems(){
+    var panel = openPanelEl();
+    var banner = document.getElementById("matchBanner");
+    var key = (panel ? panel.id : "home") + "|" +
+      document.documentElement.clientWidth + "x" +
+      document.documentElement.clientHeight + "|" +
+      (banner && !banner.hidden ? "b1" : "b0") +
+      (clearBtn.hidden ? "c0" : "c1") +
+      (kbEl.hidden ? "k0" : "k1");
+    if(navCache && navCache.key === key && navCache.items.length &&
+       document.contains(navCache.items[0].el))
+      return navCache.items;
+    var items = [];
+    Array.prototype.forEach.call(document.querySelectorAll(
+      "[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button"
+    ), function(el){
+      if(el.disabled || el.hidden) return;
+      if(el.closest && el.closest("[hidden]")) return;
+      if(panel && !panel.contains(el)) return;
+      var r = el.getBoundingClientRect();
+      if(r.width === 0 || r.height === 0) return;
+      items.push({el:el, rect:{left:r.left, right:r.right, top:r.top,
+        bottom:r.bottom, width:r.width, height:r.height}});
+    });
+    navCache = {key:key, items:items};
+    return items;
+  }
+  function focusables(){
+    return focusableItems().map(function(it){ return it.el; });
+  }
+  /* keep focused element visible: instant scroll only when off-screen */
+  function ensureVisible(el){
+    if(!el || el === qInput || !el.getBoundingClientRect) return;
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    if(r.bottom <= vh - 8 && r.top >= 8 && r.right <= vw && r.left >= 0) return;
+    try{ el.scrollIntoView({block:"nearest", inline:"nearest", behavior:"auto"}); }catch(err){}
+  }
+  document.addEventListener("focusin", function(e){ ensureVisible(e.target); });
   /* Android Back (native calls this): close topmost UI, else let app exit */
   window.__xconnBack = function(){
     var banner = document.getElementById("matchBanner");
@@ -1261,33 +1313,23 @@
            atEnd = active.selectionStart >= String(active.value||"").length; }catch(err){}
       if(!active.readOnly && !(key === "ArrowLeft" && atStart) && !(key === "ArrowRight" && atEnd)) return false;
     }
-    var list = focusables();
-    if(!list.length) return false;
-    if(list.indexOf(active) === -1){
+    var items = focusableItems();
+    if(!items.length) return false;
+    var activeItem = null;
+    for(var i=0;i<items.length;i++)
+      if(items[i].el === active){ activeItem = items[i]; break; }
+    if(!activeItem){
       var panel = openPanelEl();
-      (panel && list[0] ? list[0] : qInput).focus();
+      (panel && items[0] ? items[0].el : qInput).focus();
       return true;
     }
-    var r = active.getBoundingClientRect();
-    var cx = r.left + r.width/2, cy = r.top + r.height/2;
     var best = null, bestScore = Infinity;
-    list.forEach(function(el){
-      if(el === active) return;
-      var b = el.getBoundingClientRect();
-      var dx = (b.left + b.width/2) - cx, dy = (b.top + b.height/2) - cy;
-      var primary = dx*d[0] + dy*d[1];
-      if(primary < 8) return;
-      var perp = Math.abs(dx*d[1] - dy*d[0]);
-      var overlap = d[1] !== 0
-        ? (b.left < r.right && b.right > r.left)
-        : (b.top < r.bottom && b.bottom > r.top);
-      var scoreVal = primary + (overlap ? perp*0.35 : perp*2.2);
-      if(scoreVal < bestScore){ bestScore = scoreVal; best = el; }
-    });
-    if(best){
-      best.focus({preventScroll:true});
-      best.scrollIntoView({block:"nearest", behavior:"smooth"});
+    for(var j=0;j<items.length;j++){
+      if(items[j].el === active) continue;
+      var scoreVal = navScore(activeItem.rect, items[j].rect, d);
+      if(scoreVal < bestScore){ bestScore = scoreVal; best = items[j].el; }
     }
+    if(best) best.focus({preventScroll:true}); /* focusin ensureVisible scrolls instantly if needed */
     return true; /* stay put at the edge, like a TV UI */
   }
   window.__xconnKey = function(code){
@@ -1300,7 +1342,7 @@
     if(key !== "Enter" && key !== "Escape" && key !== "GoBack" && key !== "BrowserBack"
        && key.indexOf("Arrow") !== 0) return;
     /* dedupe: native bridge already handled this same press */
-    if(lastNativeKey.key === key && Date.now() - lastNativeKey.at < 180){
+    if(lastNativeKey.key === key && Date.now() - lastNativeKey.at < 60){
       e.preventDefault(); return;
     }
     if(handleRemoteKey(key)) e.preventDefault();
@@ -1712,7 +1754,7 @@
       "http://" + (info.ip || "IP-الجهاز") + ":" + info.port;
     document.getElementById("phonePin").textContent = info.pin;
     phoneSetupEl.hidden = false;
-    phoneSetupEl.scrollIntoView({block:"center", behavior:"smooth"});
+    phoneSetupEl.scrollIntoView({block:"center", behavior:"auto"});
     setStatus("صفحة الجوال شغّالة — افتح الرابط من جوالك والصق الاشتراك.");
   });
   document.getElementById("phoneStopBtn").addEventListener("click", function(){
@@ -1764,7 +1806,7 @@
   /* subscription fields keep the system keyboard; keep focused field visible */
   document.querySelectorAll(".sub-panel input").forEach(function(inp){
     inp.addEventListener("focus", function(){
-      setTimeout(function(){ inp.scrollIntoView({block:"center", behavior:"smooth"}); }, 350);
+      setTimeout(function(){ inp.scrollIntoView({block:"center", behavior:"auto"}); }, 350);
     });
   });
   if(window.visualViewport){
@@ -1820,7 +1862,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.2-prototype";
+    return "0.5.3-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

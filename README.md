@@ -180,6 +180,11 @@ Installs as a normal app from the device app store or an APK, **with no develope
 - **English:** **⚽ فريقي (My team)** header button: pick a favorite team (Saudi + international, or custom). An elegant next-match card appears on the home screen with teams, competition, Saudi kickoff time, Arabic countdown, and the broadcasting channel **from your own IPTV subscription** (sports-channel matching such as SSC/beIN/Thmanyah plus your provider's EPG via `get_short_epg` near kickoff) — tap to play, all in one app. A slim banner appears within 15 minutes of kickoff or while live. Fixtures from TheSportsDB, cached locally for offline use. **Remote:** logical D-pad navigation everywhere (header, search, panels, team picker), always-visible focus ring, modal focus trap inside open panels, scroll-into-view on focus, and Back closes panels instead of exiting — no mouse mode needed. No developer options.
 
 
+## v0.5.3 — إصلاح لاق الريموت / Remote lag fix
+
+- **بالعربي:** الريموت صار يستجيب فورًا بدون لاق: مواقع العناصر تُحسب مرة وتُخزّن مؤقتًا بدل إعادة حسابها مع كل ضغطة، التمرير فوري بدون أنيميشن يتراكم مع الضغط السريع، مهلة منع التكرار قلّت من 180 إلى 60 مللي ثانية حتى ما تنأكل الضغطات السريعة، ونتائج الاشتراك المعروضة محدودة بـ ٦٠ بطاقة (مع إظهار العدد الكلي) حتى ما تثقل الشاشة. حدّث من داخل التطبيق أو Downloader. بدون خيارات مطوّر.
+- **English:** Remote responds instantly with no lag: focusable element geometry is cached instead of recomputed on every press, scrolling is instant with no animation queue building up under rapid presses, the dedupe window dropped from 180ms to 60ms so fast presses are not eaten, and rendered subscription results are capped at 60 cards (total count still shown) to keep the screen light. Update in-app or via Downloader. No developer options.
+
 ## v0.5.2 — دوريات كاملة + ريموت أصلي / League-complete picker + native remote
 
 اختيار الفرق صار بالدوريات جاهزًا: السعودي، الإنجليزي، الإسباني، الإيطالي، الألماني، الفرنسي، أبطال أوروبا، وأبطال آسيا (الهلال والنصر والاتحاد والأهلي والعين والسد والدحيل وبيرسبوليس والاستقلال وأوراوا وغيرها) — اختيار متعدد عبر الدوريات + فريق مخصص.
