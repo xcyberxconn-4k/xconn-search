@@ -516,6 +516,21 @@
     box-shadow:0 16px 50px rgba(0,0,0,.6);font-weight:800;font-size:16px}
   .match-banner[hidden]{display:none}
   .match-banner button{border:0;background:transparent;color:var(--muted);font-weight:900;padding:4px 8px;min-height:36px}
+
+  /* ---------- v0.6.0 today's matches ---------- */
+  .today-panel{position:fixed;z-index:70;top:84px;inset-inline:48px;max-width:920px;margin:0 auto;
+    background:var(--panel);border:1px solid rgba(255,196,0,.5);border-radius:22px;padding:22px;
+    text-align:right;box-shadow:0 24px 80px rgba(0,0,0,.65);max-height:calc(100vh - 120px);overflow-y:auto}
+  .today-panel h2{margin:0 0 6px;font-size:26px;font-weight:900}
+  .today-panel .desc{color:var(--muted);line-height:1.8;margin:0 0 14px}
+  .today-list{display:grid;gap:12px}
+  .today-match{border:1px solid var(--line);border-radius:18px;padding:16px 18px;
+    background:linear-gradient(135deg,rgba(255,196,0,.07),rgba(52,211,153,.05)),var(--panel2)}
+  .today-match.fav{border-color:rgba(255,196,0,.65)}
+  .today-match .mc-teams{margin:8px 0 4px}
+  .today-match .mc-team{font-size:clamp(19px,2.8vw,27px)}
+  .today-freq{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:8px}
+  .today-empty{color:var(--muted);font-weight:700;line-height:1.9;padding:18px;text-align:center}
   /* v0.5.0 remote: focus ring always visible (TV remotes don't trigger :focus-visible reliably) */
   button:focus, .card:focus, .chip:focus, .tab:focus, .kb-key:focus, .icon-btn:focus,
   .team-opt:focus, .mc-ch:focus, input:focus{
@@ -537,9 +552,10 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.5 — كيبورد الخانات بزر OK + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.6.0 — مباريات اليوم + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
+    <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
     <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
     <button type="button" class="btn" id="tuneToggle" data-focusable>تفعيل خدمة التحويل</button>
@@ -569,6 +585,18 @@
     <span id="matchBannerText"></span>
     <button type="button" id="matchBannerClose" data-focusable aria-label="إغلاق التنبيه">✕</button>
   </div>
+
+
+  <section class="today-panel" id="todayPanel" aria-label="مباريات اليوم" hidden>
+    <h2>📅 مباريات اليوم</h2>
+    <p class="desc" id="todayDesc">جدول مباريات اليوم بتوقيت السعودية — فرقك المفضلة أولًا، والقناة الناقلة من اشتراك IPTV حقك، اضغط عليها وتشتغل.</p>
+    <div class="today-list" id="todayList"></div>
+    <div class="upd-actions">
+      <button type="button" class="btn" id="todayRefresh" data-focusable>تحديث الجدول</button>
+      <button type="button" class="btn" id="todayClose" data-focusable>إغلاق ✕</button>
+    </div>
+    <div class="upd-status" id="todayStatus" role="status"></div>
+  </section>
 
   <section class="team-panel" id="teamPanel" aria-label="فرقي المفضلة" hidden>
     <h2>⚽ فرقي المفضلة</h2>
@@ -1187,7 +1215,7 @@
 
   /* ---------------- remote / arrow-key navigation ---------------- */
   function openPanelEl(){
-    var ids = ["overlay","teamPanel","updPanel"];
+    var ids = ["overlay","todayPanel","teamPanel","updPanel"];
     for(var i=0;i<ids.length;i++){
       var el = document.getElementById(ids[i]);
       if(el && !el.hidden) return el;
@@ -1208,6 +1236,7 @@
     /* narrow targets: clock/countdown text elsewhere must not bust cache */
     var navObs = new MutationObserver(invalidateNavCache);
     [resultsEl, tabsEl, chipsEl, kbEl,
+     document.getElementById("todayPanel"),
      document.getElementById("teamPanel"),
      document.getElementById("subPanel"),
      document.getElementById("updPanel"),
@@ -1241,7 +1270,7 @@
       return navCache.items;
     var items = [];
     Array.prototype.forEach.call(document.querySelectorAll(
-      "[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button"
+      "[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button, .team-panel input, .team-panel button, .upd-panel button, .today-panel button"
     ), function(el){
       if(el.disabled || el.hidden) return;
       if(el.closest && el.closest("[hidden]")) return;
@@ -1273,6 +1302,8 @@
     var banner = document.getElementById("matchBanner");
     if(banner && !banner.hidden){ banner.hidden = true; return true; }
     if(!overlay.hidden){ closeOverlay(); return true; }
+    var dp = document.getElementById("todayPanel");
+    if(dp && !dp.hidden){ dp.hidden = true; document.getElementById("todayBtn").focus(); return true; }
     var tp = document.getElementById("teamPanel");
     if(tp && !tp.hidden){ tp.hidden = true; document.getElementById("teamBtn").focus(); return true; }
     var up = document.getElementById("updPanel");
@@ -1959,7 +1990,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.5-prototype";
+    return "0.6.0-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -2259,6 +2290,64 @@
     }
     return null;
   }
+
+  /* v0.6.0 today's matches (pure helpers, unit-tested) */
+  var TODAY_LEAGUE_RE = /saudi pro league|roshn|english premier league|spanish la liga|italian serie a|german bundesliga|french ligue 1|uefa champions league|afc champions|king cup/i;
+  function isTodayLeague(comp){ return TODAY_LEAGUE_RE.test(String(comp||"")); }
+  function saudiDateStr(nowMs){
+    /* Asia/Riyadh = UTC+3, no DST */
+    var d = new Date((nowMs||Date.now()) + 3*3600000);
+    function pad(n){ return (n<10?"0":"")+n; }
+    return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+  }
+  function parseEventsDay(json){
+    var list = null;
+    try{ list = (typeof json === "string" ? JSON.parse(json) : json); }catch(e){ return []; }
+    var evs = list && (list.events || list.results);
+    if(!Array.isArray(evs)) return [];
+    var out = [];
+    evs.forEach(function(ev){
+      if(!ev || !isTodayLeague(ev.strLeague)) return;
+      if(ev.strSport && norm(ev.strSport) !== "soccer") return;
+      var ts = ev.strTimestamp ? Date.parse(ev.strTimestamp.replace(" ","T")+"Z")
+        : Date.parse((ev.dateEvent||"")+"T"+(ev.strTime||"00:00:00")+"Z");
+      if(isNaN(ts)) return;
+      out.push({id:String(ev.idEvent||""), home:ev.strHomeTeam||"", away:ev.strAwayTeam||"",
+        comp:ev.strLeague||"", kickoff:ts, status:ev.strStatus||"",
+        homeScore:ev.intHomeScore, awayScore:ev.intAwayScore});
+    });
+    out.sort(function(a,b){ return a.kickoff-b.kickoff; });
+    return out;
+  }
+  function isFavMatch(ev, favEns){
+    return (favEns||[]).some(function(en){ return en === ev.home || en === ev.away; });
+  }
+  function sortTodayMatches(events, favEns, nowMs){
+    return (events||[]).slice().sort(function(a,b){
+      var fa = isFavMatch(a,favEns)?0:1, fb = isFavMatch(b,favEns)?0:1;
+      if(fa !== fb) return fa-fb;
+      var la = (a.kickoff <= nowMs && a.kickoff >= nowMs-150*60000)?0:1;
+      var lb = (b.kickoff <= nowMs && b.kickoff >= nowMs-150*60000)?0:1;
+      if(la !== lb) return la-lb;
+      return a.kickoff-b.kickoff;
+    });
+  }
+  /* static, approximate satellite frequencies for well-known channels only —
+     always labeled approximate in the UI; channel name is primary */
+  var FREQ_MAP = [
+    {re:/\bssc\b|ثمانيه|thmanyah/, txt:"عربسات بدر 12418 أفقي 27500 (تقريبي)"},
+    {re:/bein|be in/, txt:"نايل سات 10850 عمودي 27500 (تقريبي)"},
+    {re:/alkass|الكاس/, txt:"نايل سات 11919 أفقي 27500 (تقريبي)"}
+  ];
+  function freqForChannel(title){
+    var t = norm(title);
+    for(var i=0;i<FREQ_MAP.length;i++) if(FREQ_MAP[i].re.test(t)) return FREQ_MAP[i].txt;
+    return "";
+  }
+  function teamTermsFor(en){
+    for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].terms;
+    return [en];
+  }
   /* MATCH-END */
 
   var favTeams = [];
@@ -2521,6 +2610,101 @@
     teamStatus.textContent = "أزلنا كل الفرق.";
     var first = teamPanel.querySelector(".team-opt");
     if(first) first.focus();
+  });
+
+  /* ---------------- v0.6.0 today's matches ---------------- */
+  var todayPanel = document.getElementById("todayPanel");
+  var todayList = document.getElementById("todayList");
+  var todayStatus = document.getElementById("todayStatus");
+  var todayEvents = [], todayLoading = false;
+  try{
+    var tc = JSON.parse(localStorage.getItem("xconnTodayCache") || "null");
+    if(tc && tc.date === saudiDateStr() && Array.isArray(tc.events)) todayEvents = tc.events;
+  }catch(e){}
+  function todayMatchHTML(ev){
+    var now = Date.now(), live = ev.kickoff <= now && ev.kickoff >= now-150*60000;
+    var fav = isFavMatch(ev, favTeams.map(function(t){ return t.en; }));
+    var terms = teamTermsFor(ev.home).concat(teamTermsFor(ev.away));
+    favTeams.forEach(function(t){ if(t.en===ev.home||t.en===ev.away) terms = terms.concat(t.terms||[]); });
+    var chs = matchChannels(ev, realEntries, terms).slice(0,3);
+    var time = new Date(ev.kickoff).toLocaleTimeString("ar-SA-u-ca-gregory",
+      {timeZone:"Asia/Riyadh", hour:"numeric", minute:"2-digit"});
+    var score = (ev.homeScore !== null && ev.homeScore !== undefined && ev.awayScore !== null && ev.awayScore !== undefined)
+      ? ' <span class="mc-vs">'+esc(String(ev.homeScore))+' - '+esc(String(ev.awayScore))+'</span>' : "";
+    var chHtml = chs.length
+      ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
+        + chs.map(function(c){
+            return '<button type="button" class="mc-ch" data-focusable data-open="'+esc(c.entry.title)
+              +'" data-src="real" data-stream-id="'+c.entry.id+'">'+PLAY+esc(c.entry.title)+'</button>';
+          }).join("") + '</div>'
+        + (freqForChannel(chs[0].entry.title)
+            ? '<div class="today-freq">📡 تردد القناة على الساتلايت: '+esc(freqForChannel(chs[0].entry.title))+' — تأكد منه قبل البحث اليدوي.</div>' : '')
+      : '<div class="mc-ch-label">'+(subs.length
+          ? 'ما لقينا قناة ناقلة واضحة في اشتراكك — ابحث باسم الفريق من الرئيسية.'
+          : 'أضف اشتراك IPTV وتطلع لك القناة الناقلة هنا.')+'</div>';
+    return '<article class="today-match'+(fav?' fav':'')+'">'
+      + '<div class="mc-top"><span class="mc-comp">'+(fav?'⭐ ':'')+esc(ev.comp)+'</span>'
+      + (live ? '<span class="b live">مباشر</span>' : '')
+      + '<span class="mc-when">🕐 '+esc(time)+' بتوقيت السعودية</span></div>'
+      + '<div class="mc-teams"><span class="mc-team">'+esc(teamArName(ev.home))+'</span>'
+      + (score || '<span class="mc-vs">ضد</span>')
+      + '<span class="mc-team">'+esc(teamArName(ev.away))+'</span></div>'
+      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
+      + chHtml + '</article>';
+  }
+  function renderToday(keepFocus){
+    var activeId = keepFocus && document.activeElement && document.activeElement.id;
+    var sorted = sortTodayMatches(todayEvents,
+      favTeams.map(function(t){ return t.en; }), Date.now()).slice(0, 30);
+    todayList.innerHTML = sorted.length ? sorted.map(todayMatchHTML).join("")
+      : '<div class="today-empty">ما فيه مباريات اليوم في الدوريات اللي نتابعها (السعودي، الإنجليزي، الإسباني، الإيطالي، الألماني، الفرنسي، أبطال أوروبا وآسيا) — أو الجدول ما تحمّل بعد، اضغط «تحديث الجدول».</div>';
+    if(activeId){ var b=document.getElementById(activeId); if(b) b.focus({preventScroll:true}); }
+  }
+  function fetchToday(force){
+    if(todayLoading) return;
+    if(todayEvents.length && !force){ renderToday(); return; }
+    todayLoading = true;
+    todayStatus.textContent = "جارٍ تحميل مباريات اليوم…";
+    var date = saudiDateStr();
+    fetchText("https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d="
+      + date + "&s=Soccer", function(ok, payload){
+      todayLoading = false;
+      if(ok){
+        var evs = parseEventsDay(payload);
+        if(evs.length){
+          todayEvents = evs;
+          try{ localStorage.setItem("xconnTodayCache",
+            JSON.stringify({date:date, events:evs, at:Date.now()})); }catch(e){}
+          todayStatus.textContent = "مباريات اليوم: " + evs.length + " مباراة في الدوريات اللي نتابعها.";
+        }else{
+          todayStatus.textContent = todayEvents.length
+            ? "عرضنا آخر جدول محفوظ — ما وصل جديد من المصدر."
+            : "ما وصلت مباريات من المصدر الحين — حاول بعد شوي.";
+        }
+      }else{
+        todayStatus.textContent = todayEvents.length
+          ? "ما قدرنا نحدّث الجدول — عرضنا آخر نسخة محفوظة."
+          : "تعذّر تحميل مباريات اليوم — تأكد من النت وحاول مرة ثانية.";
+      }
+      renderToday(true);
+    });
+  }
+  document.getElementById("todayBtn").addEventListener("click", function(){
+    todayPanel.hidden = false;
+    renderToday();
+    fetchToday(false);
+    var first = todayPanel.querySelector(".mc-ch") || document.getElementById("todayRefresh");
+    if(first) first.focus();
+  });
+  document.getElementById("todayClose").addEventListener("click", function(){
+    todayPanel.hidden = true; document.getElementById("todayBtn").focus();
+  });
+  document.getElementById("todayRefresh").addEventListener("click", function(){ fetchToday(true); });
+  /* channel buttons inside today panel use the same data-open handling as results */
+  todayList.addEventListener("click", function(e){
+    var b = e.target.closest("[data-open]"); if(!b) return;
+    var entry = realById[b.dataset.streamId];
+    if(entry) playReal(entry);
   });
   renderTeamGrid();
   if(favTeams.length){ refreshMatchChannels(); fetchAllFixtures(); }
