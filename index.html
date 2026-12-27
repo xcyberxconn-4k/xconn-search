@@ -1100,7 +1100,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.6 — الكيبورد يفتح أكيد: نظام أو عربي مدمج + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.7 — البحث ما يفتح مباريات اليوم: الكيبورد فقط + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1697,6 +1697,7 @@
   document.getElementById("chipChannels").addEventListener("click", function(){ quickFilter("sat"); });
   document.getElementById("chipMovies").addEventListener("click", function(){ quickFilter("iptv"); });
   document.getElementById("chipMatches").addEventListener("click", function(){
+    if(searchActivationGuard()) return; /* v0.8.7 */
     document.getElementById("todayBtn").click();
   });
 
@@ -2010,6 +2011,8 @@
   function handleRemoteKey(key){
     if(key === "Enter"){
       var act = document.activeElement;
+      /* v0.8.7: consume OK fully while editing — never re-activate */
+      if(typeof editingField !== "undefined" && editingField) return true;
       if(act === qInput){ openSearch(); return true; }
       if(act && isFormField(act)){ if(act.readOnly) startEditing(act); else advanceField(act); return true; }
       var enterPanel = openPanelEl();
@@ -2170,7 +2173,24 @@
     }
   });
   var searchOpenToken = 0;
+  /* v0.8.7: OK on search opened keyboard AND مباريات اليوم behind it.
+     The OK key-up / synthesized click leaked after editing flipped on.
+     Guard: while search is editing (or 1.5s after openSearch), panel
+     activations (today/teams/updates/subs/chips) are ignored. */
+  var searchGuardUntil = 0;
+  function searchActivationGuard(){
+    return (typeof editingField !== "undefined" && editingField === qInput)
+      || kbOpen || Date.now() < searchGuardUntil;
+  }
+  window.__xconnSearchGuard = searchActivationGuard;
+  document.addEventListener("click", function(e){
+    if(!searchActivationGuard()) return;
+    var t = e.target.closest && e.target.closest(
+      "#todayBtn,#teamBtn,#updateBtn,#subToggle,.quick-chip");
+    if(t){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+  }, true);
   function openSearch(){
+    searchGuardUntil = Date.now() + 1500;
     clearEnteredCard();
     ["todayPanel","teamPanel","updPanel"].forEach(function(id){
       var el = document.getElementById(id); if(el) el.hidden = true;
@@ -2279,6 +2299,9 @@
     var a = e.target;
     if(kbOpen) return; /* v0.8.6: fallback buttons are not "leaving" the field */
     if(editingField && a !== editingField){
+      if(editingField === qInput && a.closest && a.closest("#todayBtn,#teamBtn,#updateBtn,#subToggle,.quick-chip")){
+        qInput.focus(); return; /* v0.8.7: focus steal during search */
+      }
       if(isFormField(a)){ /* IME moved focus itself: keep keyboard, switch field */
         editingField.readOnly = true;
         editingField = a; a.readOnly = false; syncEditing(); nativeKeyboard(true);
@@ -2799,7 +2822,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.6-prototype";
+    return "0.8.7-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -3647,6 +3670,7 @@
     });
   }
   document.getElementById("todayBtn").addEventListener("click", function(){
+    if(window.__xconnSearchGuard && window.__xconnSearchGuard()) return; /* v0.8.7 */
     clearEnteredCard();
     todayPanel.hidden = false; todayPanel.scrollTop = 0;
     renderToday();

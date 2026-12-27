@@ -42,6 +42,11 @@ public class MainActivity extends Activity {
     private SetupServer setupServer;
     /* true while a real text field is focused: DPAD/ENTER belong to the IME */
     private volatile boolean editingText = false;
+    /* v0.8.7: remote keys whose DOWN we consumed; their UP must also be
+       consumed even if editingText flipped on in between (search OK),
+       else the leaked UP synthesizes a click (opened Today matches). */
+    private final java.util.Set<Integer> consumedDownCodes =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<Integer>());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -731,15 +736,21 @@ public class MainActivity extends Activity {
             }
             return true; /* consume DOWN and UP */
         }
-        if (webView != null && !editingText
-                && isRemoteKey(event.getKeyCode())) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                final int code = event.getKeyCode();
-                webView.evaluateJavascript(
-                        "window.__xconnKey && window.__xconnKey(" + code + ")",
-                        null);
+        if (webView != null && isRemoteKey(event.getKeyCode())) {
+            if (event.getAction() == KeyEvent.ACTION_UP
+                    && consumedDownCodes.remove(event.getKeyCode())) {
+                return true; /* v0.8.7: swallow UP of a consumed DOWN */
             }
-            return true; /* consume DOWN and UP: no double handling */
+            if (!editingText) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    consumedDownCodes.add(event.getKeyCode());
+                    final int code = event.getKeyCode();
+                    webView.evaluateJavascript(
+                            "window.__xconnKey && window.__xconnKey(" + code + ")",
+                            null);
+                }
+                return true; /* consume DOWN and UP: no double handling */
+            }
         }
         return super.dispatchKeyEvent(event);
     }

@@ -27,6 +27,14 @@
 
 
 
+### v0.8.7 — البحث ما يفتح مباريات اليوم
+
+من فيديو حسن: OK على شريط البحث يفتح كيبورد النظام، وبعدها تفتح لوحة «مباريات اليوم» خلف الكيبورد. السبب المرجّح: زر OK نزل (DOWN) واستهلكه التطبيق، ثم انقلب وضع التحرير فتسرّب رفع الزر (UP) وولّد نقرة مصنّعة فعّلت اللوحة. الحل على أربع طبقات: التطبيق الأصلي يبتلع UP لأي زر استهلك DOWN مهما تغيّر وضع التحرير؛ وOK أثناء التحرير يُستهلك بالكامل ولا يعيد التفعيل؛ وأثناء تحرير البحث (و1.5 ثانية بعد فتحه) تُتجاهل نقرات «مباريات اليوم» والفرق والتحديثات والاشتراكات والاختصارات؛ ولو سرق أحدها التركيز أثناء البحث يرجع التركيز لحقل البحث.
+
+### v0.8.7 — search no longer opens Today matches
+
+From Hassan's video: OK on the search bar opened the system keyboard, then the Today matches panel opened behind it. Likely cause: the OK DOWN was consumed natively, editing flipped on, and the key UP leaked through synthesizing a click that activated the panel. Four-layer fix: native swallows the UP of any consumed DOWN regardless of editing state; OK while editing is fully consumed and never re-activates; while search is editing (and 1.5s after opening) clicks on Today/teams/updates/subscriptions/chips are ignored; and if one steals focus during search, focus returns to the search field.
+
 ### v0.8.6 — الكيبورد يفتح أكيد
 
 حسن قال على v0.8.5 «ما فتح الكيبورد» بعد ما كان يفتح في v0.8.4. السبب: تجميد التخطيط قبل التركيز و`preventScroll` كسرا فتح كيبورد النظام، ولوحة المفاتيح المدمجة كانت تقفل نفسها فورًا لأن معالج التركيز اعتبر الانتقال لأزرارها خروجًا من الحقل. الحل: رجعنا لترتيب v0.8.4 المجرّب على الجهاز (الحقل قابل للتحرير ثم تركيز عادي ثم كيبورد قسري SHOW_FORCED)، وتجميد التخطيط صار يطبَّق فقط بعد ما يصغّر الكيبورد نافذة العرض فعلًا، وإذا ما صغّرت النافذة خلال 800ms تطلع اللوحة العربية المدمجة أكيد وتبقى مفتوحة للتنقّل بالريموت.
