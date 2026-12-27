@@ -27,6 +27,14 @@
 
 
 
+### v0.8.6 — الكيبورد يفتح أكيد
+
+حسن قال على v0.8.5 «ما فتح الكيبورد» بعد ما كان يفتح في v0.8.4. السبب: تجميد التخطيط قبل التركيز و`preventScroll` كسرا فتح كيبورد النظام، ولوحة المفاتيح المدمجة كانت تقفل نفسها فورًا لأن معالج التركيز اعتبر الانتقال لأزرارها خروجًا من الحقل. الحل: رجعنا لترتيب v0.8.4 المجرّب على الجهاز (الحقل قابل للتحرير ثم تركيز عادي ثم كيبورد قسري SHOW_FORCED)، وتجميد التخطيط صار يطبَّق فقط بعد ما يصغّر الكيبورد نافذة العرض فعلًا، وإذا ما صغّرت النافذة خلال 800ms تطلع اللوحة العربية المدمجة أكيد وتبقى مفتوحة للتنقّل بالريموت.
+
+### v0.8.6 — keyboard opens, guaranteed
+
+Hassan reported on v0.8.5 "the keyboard didn't open" after it opened in v0.8.4. Cause: locking the layout before focus plus `preventScroll` broke the system IME, and the built-in fallback keyboard closed itself instantly because the focus handler treated moving to its buttons as leaving the field. Fix: back to the device-proven v0.8.4 order (editable, then plain focus, then forced IME SHOW_FORCED); the layout lock now applies only after the IME actually shrinks the viewport; and if the viewport has not shrunk within 800ms the built-in Arabic keyboard is guaranteed to appear and stay open for remote navigation.
+
 ### v0.8.5 — ثبات الصفحة مع الكيبورد وبحث عربي
 
 من فيديو حسن على v0.8.4: كيبورد النظام صار يفتح، بس الصفحة تقفز ويصير فراغ كبير تحت المنصات لأن الكيبورد يصغّر نافذة العرض فتنضغط الشبكة ويتغيّر التخطيط. الحل: قبل فتح الكيبورد نجمّد ارتفاع التخطيط على ارتفاع الشاشة الكامل ونحفظ مواضع التمرير، ومع ظهور الكيبورد نرفع الصفحة ككتلة وحدة بمقدار ارتفاعه فلا يتغيّر أي تخطيط ويبقى شريط البحث ظاهرًا فوق الكيبورد مباشرة، وعند الإغلاق يرجع كل شي لمكانه. وحقل البحث صار `lang="ar"` واتجاهه RTL حتى يفتح الكيبورد عربيًا، والفلترة المباشرة أثناء الكتابة كما هي، ولوحة المفاتيح المدمجة الاحتياطية باقية لو ما ظهر كيبورد النظام.

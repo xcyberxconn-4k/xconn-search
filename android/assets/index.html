@@ -1100,7 +1100,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.5 — ثبات الصفحة مع الكيبورد + بحث عربي + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.6 — الكيبورد يفتح أكيد: نظام أو عربي مدمج + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -2109,13 +2109,14 @@
     if(editingField && editingField !== field) editingField.readOnly = true;
     editingField = field;
     field.readOnly = false;
-    if(document.activeElement !== field) field.focus({preventScroll:true});
+    if(document.activeElement !== field) field.focus(); /* v0.8.6: plain focus, preventScroll broke IME on device */
     syncEditing();
     nativeKeyboard(true);
     if(field.id !== "q")
       setTimeout(function(){ try{ field.scrollIntoView({block:"center",behavior:"auto"}); }catch(e){} }, 60);
   }
   function stopEditing(keepFocus){
+    searchOpenToken++;
     if(typeof hideFallbackKb === "function") hideFallbackKb();
     if(editingField === qInput || !editingField) unlockImeLayout();
     if(!editingField) return;
@@ -2123,7 +2124,7 @@
     f.readOnly = true;
     syncEditing();
     nativeKeyboard(false);
-    if(keepFocus && document.activeElement !== f) f.focus({preventScroll:true});
+    if(keepFocus && document.activeElement !== f) f.focus();
   }
   /* v0.7.0: remote SEARCH button (KEYCODE_SEARCH/ASSIST/VOICE_ASSIST via
      native) or OK/click on the bottom search box opens the Google/system
@@ -2138,9 +2139,10 @@
     var kb = Math.max(0, imeLockedH - window.innerHeight);
     document.body.style.setProperty("--ime-kb-h", kb + "px");
   }
-  function lockImeLayout(){
+  var imePendingH = 0;
+  function lockImeLayout(preH){
     if(document.body.classList.contains("ime-open")){ imeLift(); return; }
-    imeLockedH = window.innerHeight;
+    imeLockedH = preH || window.innerHeight;
     imeSavedResultsScroll = resultsEl ? resultsEl.scrollTop : 0;
     imeSavedWinScroll = window.scrollY || 0;
     document.body.style.setProperty("--ime-locked-h", imeLockedH + "px");
@@ -2152,14 +2154,22 @@
     document.body.classList.remove("ime-open");
     document.body.style.removeProperty("--ime-locked-h");
     document.body.style.removeProperty("--ime-kb-h");
-    imeLockedH = 0;
+    imeLockedH = 0; imePendingH = 0;
     if(resultsEl) resultsEl.scrollTop = imeSavedResultsScroll;
     try{ window.scrollTo(0, imeSavedWinScroll); }catch(e){}
     invalidateNavCache();
   }
   window.addEventListener("resize", function(){
-    if(editingField === qInput && document.body.classList.contains("ime-open")) imeLift();
+    if(editingField !== qInput || kbOpen) return;
+    if(document.body.classList.contains("ime-open")){ imeLift(); return; }
+    /* v0.8.6: apply the anti-jump lock only once the system IME has
+       actually shrunk the viewport — locking before focus (v0.8.5)
+       stopped the keyboard opening at all on Hassan's receiver. */
+    if(imePendingH && window.innerHeight < imePendingH - 80){
+      lockImeLayout(imePendingH); imeLift();
+    }
   });
+  var searchOpenToken = 0;
   function openSearch(){
     clearEnteredCard();
     ["todayPanel","teamPanel","updPanel"].forEach(function(id){
@@ -2168,21 +2178,25 @@
     var sp = document.getElementById("subPanel");
     if(sp && document.documentElement.dataset.hatchTarget === "tv") sp.hidden = true;
     invalidateNavCache();
-    lockImeLayout(); /* v0.8.5: freeze height before IME resize */
-    /* v0.8.4: make editable BEFORE focus so WebView creates an input
-       connection; focusing a readonly field first left no IME target. */
+    /* v0.8.6: exact v0.8.4 opening order (proven on device): editable
+       BEFORE plain focus, then forced IME. No layout lock, no
+       preventScroll before the keyboard is up. */
+    var vh0 = window.innerHeight;
+    imePendingH = vh0;
+    var token = ++searchOpenToken;
     qInput.readOnly = false;
     if(document.activeElement === qInput) qInput.blur();
-    qInput.focus({preventScroll:true});
+    qInput.focus();
     startEditing(qInput);
     try{ qInput.setSelectionRange(qInput.value.length, qInput.value.length); }catch(e){}
-    setTimeout(function(){ if(editingField === qInput) nativeKeyboard(true); }, 300);
-    setTimeout(function(){ if(editingField === qInput) nativeKeyboard(true); }, 700);
-    /* fallback: if system IME never shrank the viewport, show built-in KB */
-    var vh0 = window.innerHeight;
+    setTimeout(function(){ if(token === searchOpenToken && editingField === qInput && !kbOpen) nativeKeyboard(true); }, 300);
+    setTimeout(function(){ if(token === searchOpenToken && editingField === qInput && !kbOpen) nativeKeyboard(true); }, 700);
+    /* guaranteed fallback: if the system IME has not shrunk the
+       viewport within 800ms, the built-in Arabic keyboard MUST show */
     setTimeout(function(){
-      if(editingField === qInput && window.innerHeight > vh0 - 80) showFallbackKb();
-    }, 1300);
+      if(token === searchOpenToken && editingField === qInput && !kbOpen &&
+         window.innerHeight > vh0 - 80) showFallbackKb();
+    }, 800);
   }
   /* v0.8.4 built-in fallback keyboard (only if system IME fails) */
   var kbOpen = false;
@@ -2219,13 +2233,16 @@
   }
   function showFallbackKb(){
     if(kbOpen) return; kbOpen = true;
+    imePendingH = 0; unlockImeLayout();
+    nativeKeyboard(false); /* no late system IME over the built-in one */
+    qInput.readOnly = true;
     document.body.style.setProperty("--ime-kb-h","0px"); /* fallback overlays, no lift */
     buildFallbackKb();
     document.getElementById("fallbackKb").classList.add("open");
     try{ if(window.XconnNative && XconnNative.setEditing) XconnNative.setEditing(false); }catch(e){}
     invalidateNavCache();
     var first = document.querySelector("#fallbackKb button");
-    if(first) first.focus({preventScroll:true});
+    if(first) first.focus();
   }
   function hideFallbackKb(){
     kbOpen = false;
@@ -2260,6 +2277,7 @@
   }, true);
   document.addEventListener("focusin", function(e){
     var a = e.target;
+    if(kbOpen) return; /* v0.8.6: fallback buttons are not "leaving" the field */
     if(editingField && a !== editingField){
       if(isFormField(a)){ /* IME moved focus itself: keep keyboard, switch field */
         editingField.readOnly = true;
@@ -2781,7 +2799,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.5-prototype";
+    return "0.8.6-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
