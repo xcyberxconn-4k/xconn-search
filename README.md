@@ -36,6 +36,14 @@
 Device test: toast claimed channel 105 switched but it never changed — shell reported success while keys never landed. v0.4.3: strict success (exit 0, both streams empty), spaced attempts (digits+OK, digits+ENTER after longer settle, numpad, `input keyboard text`, InputManager inject with keyboard source), honest toasts, and last-attempt diagnostic (method + exit codes) shown at the bottom of the IPTV subscriptions panel for screenshots. TvView layer remains first.
 
 
+### v0.4.6 — تجاوز رفض 403 من سيرفر IPTV
+
+تشخيص الجهاز: البيانات وصلت وصحيحة الشكل لكن السيرفر رد HTTP 403 على القائمة. v0.4.6 تجرّب سلسلة بدائل وتوقف عند أول قائمة ناجحة: `m3u_plus/ts` بهوية TiviMate، ثم `m3u_plus/m3u8` بهوية VLC، ثم `m3u/ts` بهوية Smarters، ثم الرابط الأصلي الملصوق كما هو إن وُجد. روابط M3U المباشرة تدوّر الهوية عند 403. وإذا فشل الكل، فحص `player_api.php` يفرّق بين بيانات غلط/اشتراك منتهي وبين سيرفر يرفض القائمة رغم صحة البيانات. التشخيص أسفل لوحة الاشتراكات يسجل كل محاولة ونتيجتها — بدون أي قيم أو بيانات دخول.
+
+### v0.4.6 — IPTV server 403 fallback chain
+
+Device diagnostic: data arrived and validated, but the server answered HTTP 403 for the playlist. v0.4.6 tries a fallback chain, stopping at the first successful playlist: `m3u_plus/ts` as TiviMate, then `m3u_plus/m3u8` as VLC, then `m3u/ts` as Smarters, then the original pasted link as-is when present. Direct M3U links rotate identity on 403. If all fail, a `player_api.php` probe distinguishes bad/expired credentials from a server refusing the playlist despite valid data. The subscriptions-panel diagnostic records every attempt and result — never values or credentials.
+
 ### v0.4.5 — إضافة اشتراك ذكية من الجوال
 
 إصلاح إضافة IPTV من الجوال: الصق أي صيغة — رابط `get.php` الكامل (يستخرج اسم المستخدم وكلمة المرور منه)، أو سيرفر بدون `http://`، أو رابط `.m3u` في خانة السيرفر — في صفحة الجوال أو نموذج الجهاز. رسائل خطأ محددة تسمّي الحقل الناقص، والقيم المُدخلة تبقى في النموذج عند الخطأ (ما عدا كلمة المرور). دعم إرسال chunked من متصفحات الجوال، وتشخيص آخر إضافة من الجوال أسفل لوحة الاشتراكات (وجود الحقول ونتيجة التحقق والجلب وعدد العناصر — بدون أي قيم). بيانات الاشتراك تبقى على الجهاز فقط.

@@ -87,6 +87,11 @@ public class MainActivity extends Activity {
     public class NativeBridge {
         @JavascriptInterface
         public void fetchText(final String url, final String callbackId) {
+            fetchTextUa(url, "", callbackId);
+        }
+
+        @JavascriptInterface
+        public void fetchTextUa(final String url, final String userAgent, final String callbackId) {
             new Thread(new Runnable() {
                 @Override public void run() {
                     String result = null;
@@ -99,7 +104,10 @@ public class MainActivity extends Activity {
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(60000);
                             conn.setInstanceFollowRedirects(false);
-                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0 Safari/537.36");
+                            conn.setRequestProperty("User-Agent",
+                                    userAgent != null && !userAgent.isEmpty() ? userAgent
+                                    : "Mozilla/5.0 (Linux; Android 9; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0 Safari/537.36");
+                            conn.setRequestProperty("Accept", "*/*");
                             conn.setRequestProperty("Accept-Encoding", "gzip");
                             int code = conn.getResponseCode();
                             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {

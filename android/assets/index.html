@@ -474,7 +474,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.4.5 — إضافة اشتراك ذكية من الجوال + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.6 — تجاوز رفض 403 من سيرفر IPTV + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
@@ -1139,11 +1139,13 @@
     var cb = fetchCbs[id]; delete fetchCbs[id];
     if(cb) cb(ok, payload);
   };
-  function fetchText(url, cb){
-    if(window.XconnNative && window.XconnNative.fetchText){
+  function fetchText(url, cb){ fetchTextUa(url, "", cb); }
+  function fetchTextUa(url, ua, cb){
+    if(window.XconnNative && (window.XconnNative.fetchTextUa || window.XconnNative.fetchText)){
       var id = "f" + (++fetchSeq);
       fetchCbs[id] = cb;
-      window.XconnNative.fetchText(url, id);
+      if(window.XconnNative.fetchTextUa) window.XconnNative.fetchTextUa(url, ua || "", id);
+      else window.XconnNative.fetchText(url, id);
     } else if(window.fetch){
       fetch(url).then(function(r){
         if(!r.ok) throw new Error("HTTP " + r.status);
@@ -1206,7 +1208,9 @@
     if(!/^https?:\/\//i.test(base)) base = "http://" + base;
     if(!username) return {error:"username"};
     if(!password) return {error:"password"};
-    return {mode:"xtream", server:base, username:username, password:password};
+    var out = {mode:"xtream", server:base, username:username, password:password};
+    if(/get\.php/i.test(server)) out.original = /^https?:\/\//i.test(server) ? server : "http://" + server;
+    return out;
   }
   function xtreamUrl(sub){
     var n = normalizeSub(sub.server, sub.username, sub.password);
@@ -1214,6 +1218,37 @@
     var base = (n.server || String(sub.server||"")).replace(/\/+$/,"");
     return base + "/get.php?username=" + encodeURIComponent(n.username||sub.username||"")
       + "&password=" + encodeURIComponent(n.password||sub.password||"") + "&type=m3u_plus&output=ts";
+  }
+  function xtreamVariantUrl(sub, type, output){
+    var n = normalizeSub(sub.server, sub.username, sub.password);
+    var base = (n.server || String(sub.server||"")).replace(/\/+$/,"");
+    return base + "/get.php?username=" + encodeURIComponent(n.username||sub.username||"")
+      + "&password=" + encodeURIComponent(n.password||sub.password||"")
+      + "&type=" + type + "&output=" + output;
+  }
+  function xtreamAuthUrl(sub){
+    var n = normalizeSub(sub.server, sub.username, sub.password);
+    var base = (n.server || String(sub.server||"")).replace(/\/+$/,"");
+    return base + "/player_api.php?username=" + encodeURIComponent(n.username||sub.username||"")
+      + "&password=" + encodeURIComponent(n.password||sub.password||"");
+  }
+  // 403 fallback chain: panels filter by UA and/or type+output combo.
+  function playlistVariants(sub){
+    if(sub.mode !== "xtream"){
+      return [
+        {name:"m3u-tivimate", url:sub.m3u, ua:"TiviMate/4.7.0"},
+        {name:"m3u-vlc", url:sub.m3u, ua:"VLC/3.0.20"},
+        {name:"m3u-smarters", url:sub.m3u, ua:"IPTVSmartersPlayer"}
+      ];
+    }
+    var v = [
+      {name:"m3u_plus/ts+tivimate", url:xtreamVariantUrl(sub,"m3u_plus","ts"), ua:"TiviMate/4.7.0"},
+      {name:"m3u_plus/m3u8+vlc", url:xtreamVariantUrl(sub,"m3u_plus","m3u8"), ua:"VLC/3.0.20"},
+      {name:"m3u/ts+smarters", url:xtreamVariantUrl(sub,"m3u","ts"), ua:"IPTVSmartersPlayer"}
+    ];
+    if(sub.original && !v.some(function(x){ return x.url === sub.original; }))
+      v.push({name:"original+tivimate", url:sub.original, ua:"TiviMate/4.7.0"});
+    return v;
   }
   /* SUB-NORMALIZE-END */
   function saveSubs(){ try{ localStorage.setItem("xconnSubs", JSON.stringify(subs)); }catch(e){} }
@@ -1252,15 +1287,13 @@
   function loadSub(i, done){
     var sub = subs[i]; if(!sub){ if(done) done(); return; }
     setStatus("جارٍ تحميل اشتراك «" + sub.name + "»…");
-    var url = sub.mode === "xtream" ? xtreamUrl(sub) : sub.m3u;
-    fetchText(url, function(ok, payload){
-      if(!ok){
-        if(sub.fromPhone) phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"error", detail:String(payload).slice(0,120)});
-        setStatus("تعذّر تحميل «" + sub.name + "»: " + payload, "err");
-        if(done) done(); return;
-      }
+    var variants = playlistVariants(sub);
+    var attempts = [];
+    function finishOk(payload, variantName){
       var entries = parseM3U(payload, sub.name, "s"+i);
-      if(sub.fromPhone) phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"ok", entries:entries.length});
+      attempts.push({variant:variantName, result:"ok", entries:entries.length});
+      phoneDiagSave({at:new Date().toISOString(), validation:"ok", fetch:"ok",
+        variant:variantName, entries:entries.length, attempts:attempts});
       entries.forEach(function(it){ it.subIdx = i; });
       realEntries = realEntries.filter(function(it){ return it.subIdx !== i; }).concat(entries);
       rebuildReal(); renderSubList(); render();
@@ -1269,7 +1302,52 @@
         : "تم التحميل لكن ما لقينا عناصر في «" + sub.name + "» — تأكد من البيانات.",
         entries.length ? "ok" : "err");
       if(done) done();
-    });
+    }
+    function finishErr(lastErr, auth){
+      var diag = {at:new Date().toISOString(), validation:"ok", fetch:"error",
+        detail:String(lastErr).slice(0,120), attempts:attempts};
+      if(auth) diag.auth = auth;
+      phoneDiagSave(diag);
+      var hint = auth === "ok" ? " — البيانات صحيحة لكن السيرفر رافض القائمة (403)، جرّب تحديث الاشتراك أو اسأل المزود."
+        : auth === "failed" ? " — السيرفر رفض اسم المستخدم/كلمة المرور أو الاشتراك منتهي."
+        : "";
+      setStatus("تعذّر تحميل «" + sub.name + "»: " + lastErr + hint, "err");
+      if(done) done();
+    }
+    function authProbe(lastErr){
+      if(sub.mode !== "xtream"){ finishErr(lastErr); return; }
+      fetchTextUa(xtreamAuthUrl(sub), "TiviMate/4.7.0", function(ok, payload){
+        var auth = "unknown", expiry = "";
+        if(ok){
+          try{
+            var j = JSON.parse(payload), ui = j && j.user_info;
+            if(ui){
+              auth = (ui.auth === 1 || ui.auth === "1") ? "ok" : "failed";
+              if(ui.exp_date) expiry = new Date(+ui.exp_date * 1000).toISOString().slice(0,10);
+            }
+          }catch(e){}
+        }
+        attempts.push({variant:"player_api-auth", result:auth, expiry:expiry || undefined,
+          detail:ok ? undefined : String(payload).slice(0,80)});
+        finishErr(lastErr, auth);
+      });
+    }
+    (function attempt(k){
+      if(k >= variants.length){ authProbe(attempts.length ? attempts[attempts.length-1].detail || "HTTP 403" : "HTTP 403"); return; }
+      var v = variants[k];
+      fetchTextUa(v.url, v.ua, function(ok, payload){
+        if(ok && /#EXTM3U|#EXTINF/.test(String(payload).slice(0,4096))){
+          finishOk(payload, v.name); return;
+        }
+        attempts.push({variant:v.name, result:"error",
+          detail:ok ? "HTTP 200 no-playlist" : String(payload).slice(0,80)});
+        // M3U direct: only rotate UA on 403/401; other errors won't change.
+        if(sub.mode !== "xtream" && !ok && !/HTTP 40[13]/.test(String(payload))){
+          finishErr(payload); return;
+        }
+        attempt(k+1);
+      });
+    })(0);
   }
   function loadAllSubs(){
     var i = 0;
@@ -1294,7 +1372,7 @@
       if(n.error){ setStatus(n.error==="server" ? "عبّي رابط السيرفر (أو الصق رابط get.php الكامل)."
         : n.error==="username" ? "ناقص اسم المستخدم." : "ناقصة كلمة المرور.", "err"); return; }
       sub = n.mode==="m3u" ? {mode:"m3u", name:name, m3u:n.m3u}
-        : {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password};
+        : {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password, original:n.original};
     } else {
       var m3u = document.getElementById("subM3u").value.trim();
       if(!m3u){ setStatus("حط رابط قائمة M3U.", "err"); return; }
@@ -1316,7 +1394,7 @@
     var n = normalizeSub(d.server, d.username, d.password);
     if(n.error) return null;
     if(n.mode === "m3u") return {mode:"m3u", name:name, m3u:n.m3u};
-    return {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password};
+    return {mode:"xtream", name:name, server:n.server, username:n.username, password:n.password, original:n.original};
   }
   /* PHONE-SETUP-END */
   function addSubscription(sub){
@@ -1450,7 +1528,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.4.5-prototype";
+    return "0.4.6-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
