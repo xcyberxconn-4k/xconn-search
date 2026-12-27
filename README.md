@@ -27,6 +27,14 @@
 
 
 
+### v0.8.5 — ثبات الصفحة مع الكيبورد وبحث عربي
+
+من فيديو حسن على v0.8.4: كيبورد النظام صار يفتح، بس الصفحة تقفز ويصير فراغ كبير تحت المنصات لأن الكيبورد يصغّر نافذة العرض فتنضغط الشبكة ويتغيّر التخطيط. الحل: قبل فتح الكيبورد نجمّد ارتفاع التخطيط على ارتفاع الشاشة الكامل ونحفظ مواضع التمرير، ومع ظهور الكيبورد نرفع الصفحة ككتلة وحدة بمقدار ارتفاعه فلا يتغيّر أي تخطيط ويبقى شريط البحث ظاهرًا فوق الكيبورد مباشرة، وعند الإغلاق يرجع كل شي لمكانه. وحقل البحث صار `lang="ar"` واتجاهه RTL حتى يفتح الكيبورد عربيًا، والفلترة المباشرة أثناء الكتابة كما هي، ولوحة المفاتيح المدمجة الاحتياطية باقية لو ما ظهر كيبورد النظام.
+
+### v0.8.5 — keyboard stability + Arabic search
+
+From Hassan's v0.8.4 video: the system keyboard now opens, but the page jumps and a huge empty space appears under the platforms because the IME shrinks the viewport and the grid reflows/compresses. Fix: before opening the IME, freeze the layout height at full screen height and save scroll positions; as the keyboard appears, lift the whole page as one block by the keyboard height so nothing reflows and the search bar stays visible right above the keyboard; on close everything restores. The search field now carries `lang="ar"` + RTL so the IME opens in Arabic; live filtering is unchanged and the built-in fallback keyboard remains if the system IME never appears.
+
 ### v0.8.4 — إصلاح البحث: الكيبورد يفتح والبحث يبحث
 
 بطلب حسن بعد فيديو من جهازه: شريط البحث كان يتركّز ذهبي والكيبورد ما يفتح والبحث ما يبحث. السبب: الحقل كان يُركّز وهو readonly فما تنشأ وصلة إدخال، وطلب إظهار الكيبورد كان SHOW_IMPLICIT وهو لا يعمل على سوفتوير هالجهاز. الحل: الحقل يصير قابلًا للتحرير قبل التركيز، والكيبورد يُطلب قسرًا (SHOW_FORCED + restartInput) مع إعادة محاولة، وOK على شريط البحث وزر العدسة بالريموت والنقر على الشريط كله تفتح كيبورد النظام، والكتابة تفلتر مباشرة و«تم» يبقي الكلمة والنتائج. وإذا ما ظهر كيبورد النظام أبدًا، تطلع لوحة مفاتيح مدمجة عربية/إنجليزية بالريموت كبديل حتى ما يتعطل البحث. ارتفاع شريط البحث طبيعي.
