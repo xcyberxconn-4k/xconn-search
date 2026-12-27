@@ -777,8 +777,17 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (tvOverlay != null) { tvTuneSettled = true; closeTvOverlay(); return; }
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (webView != null) {
+            // Let the page close its topmost panel/banner first (remote Back).
+            webView.evaluateJavascript(
+                "(window.__xconnBack && window.__xconnBack()) ? 'handled' : 'exit'",
+                new android.webkit.ValueCallback<String>() {
+                    @Override public void onReceiveValue(String value) {
+                        if (value == null || !value.contains("handled")) {
+                            MainActivity.super.onBackPressed();
+                        }
+                    }
+                });
         } else {
             super.onBackPressed();
         }
