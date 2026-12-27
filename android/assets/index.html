@@ -201,6 +201,7 @@
   .b.src-tube{color:var(--tube);border-color:rgba(255,77,66,.45)}
   .b.src-plat{color:var(--plat);border-color:rgba(52,211,153,.45)}
   .b.live{color:#fff;background:var(--red);border-color:var(--red)}
+  .mc-vs.mc-score{width:auto;min-width:64px;padding:0 10px;border-radius:999px;background:rgba(255,196,0,.16);color:var(--gold2);font-size:17px;white-space:nowrap}
   .action{
     margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;
     background:var(--yellow);color:var(--yellow-ink);font-weight:900;font-size:16px;
@@ -1100,7 +1101,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.7 — البحث ما يفتح مباريات اليوم: الكيبورد فقط + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.9.0 — نتائج مباشرة لفريقك + البحث ما يفتح مباريات اليوم: الكيبورد فقط + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -2822,7 +2823,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.7-prototype";
+    return "0.9.0-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -3031,6 +3032,25 @@
     var dtxt = days===1?"يوم":days===2?"يومين":days+" أيام";
     return "تبدأ بعد " + dtxt + (rh ? " و"+rh+(rh===1?" ساعة":" ساعات") : "");
   }
+  /* v0.9.0 live scores: score + minute/status from TheSportsDB fields */
+  function liveInfo(ev, nowMs){
+    nowMs = nowMs || Date.now();
+    var st = String((ev && ev.status) || "").trim();
+    var prog = String((ev && ev.progress) || "").trim();
+    var hs = ev ? ev.homeScore : null, as = ev ? ev.awayScore : null;
+    var hasScore = hs !== null && hs !== undefined && hs !== "" &&
+                   as !== null && as !== undefined && as !== "";
+    var finished = /^(ft|aet|pen|match finished|finished)$/i.test(st);
+    var live = !finished && ev && ev.kickoff <= nowMs && ev.kickoff >= nowMs-180*60000 &&
+      (st === "" || /^(1h|2h|ht|et|live|in play|first half|second half|half time)$/i.test(st) || /^\d+$/.test(prog));
+    var minute = "";
+    if(/^\d+$/.test(prog)) minute = prog + "'";
+    else if(/^ht$/i.test(st) || /half time/i.test(st)) minute = "استراحة";
+    else if(live && ev) minute = Math.max(1, Math.min(120, Math.floor((nowMs-ev.kickoff)/60000)+1)) + "'";
+    var label = finished ? "انتهت" : live ? ("مباشر" + (minute ? " · " + minute : "")) : "";
+    return {live:!!live, finished:finished, hasScore:hasScore,
+      score:hasScore ? String(hs)+" - "+String(as) : "", minute:minute, label:label};
+  }
   function parseSportsDbEvent(json){
     var list = null;
     try{ list = (typeof json === "string" ? JSON.parse(json) : json); }catch(e){ return null; }
@@ -3046,6 +3066,7 @@
       if(!best || ts < best.kickoff) best = {
         id:String(ev.idEvent||""), home:ev.strHomeTeam||"", away:ev.strAwayTeam||"",
         comp:ev.strLeague||"", kickoff:ts, status:ev.strStatus||"",
+        progress:ev.strProgress||"", homeScore:ev.intHomeScore, awayScore:ev.intAwayScore,
         venue:ev.strVenue||""};
     });
     return best;
@@ -3153,6 +3174,7 @@
       if(isNaN(ts)) return;
       out.push({id:String(ev.idEvent||""), home:ev.strHomeTeam||"", away:ev.strAwayTeam||"",
         comp:ev.strLeague||"", kickoff:ts, status:ev.strStatus||"",
+        progress:ev.strProgress||"",
         homeScore:ev.intHomeScore, awayScore:ev.intAwayScore});
     });
     out.sort(function(a,b){ return a.kickoff-b.kickoff; });
@@ -3307,7 +3329,11 @@
   }
   function matchCardHTMLFor(st){
     var ev = st.event, now = Date.now();
-    var live = ev.kickoff <= now;
+    try{ var td = (typeof todayEvents !== "undefined" ? todayEvents : []).filter(function(x){
+      return (ev.id && x.id === ev.id) || (x.home === ev.home && x.away === ev.away); })[0];
+      if(td) ev = Object.assign({}, ev, {status:td.status, progress:td.progress,
+        homeScore:td.homeScore, awayScore:td.awayScore}); }catch(e){}
+    var li = liveInfo(ev, now), live = li.live;
     var when = new Date(ev.kickoff).toLocaleTimeString("ar-SA-u-ca-gregory",
       {timeZone:"Asia/Riyadh", hour:"numeric", minute:"2-digit"});
     var chs = st.channels.slice(0, 2); /* v0.6.4: max 2 channel buttons per home card */
@@ -3328,9 +3354,9 @@
       + (live ? '<span class="b live">مباشر</span>' : '')
       + '<span class="mc-when">🕐 <bdi dir="auto">'+esc(when)+'</bdi></span></div>'
       + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
-      + '<span class="mc-vs">ضد</span>'
+      + (li.hasScore ? '<span class="mc-vs mc-score">'+esc(li.score)+'</span>' : '<span class="mc-vs">ضد</span>')
       + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
-      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
+      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(li.label ? li.label + (li.hasScore ? " · النتيجة "+li.score : "") : countdownArabic(ev.kickoff, now))+'</div>'
       + chHtml + '</section>';
   }
   function matchCardsHTML(){
@@ -3462,10 +3488,10 @@
       else { done(); refreshMatchChannels(team); showMatchBanner(); }
     });
   }
-  function fetchAllFixtures(){
+  function fetchAllFixtures(force){
     favTeams.slice().forEach(function(team, i){
       var st = stateFor(team);
-      if(st.event && st.cachedAt && Date.now() - st.cachedAt < 6*3600000
+      if(!force && st.event && st.cachedAt && Date.now() - st.cachedAt < 6*3600000
          && st.event.kickoff > Date.now()) return; /* fresh cache, no fetch */
       setTimeout(function(){ fetchFixturesFor(team); }, 800 + i*600);
     });
@@ -3601,15 +3627,14 @@
     if(tc && tc.date === saudiDateStr() && Array.isArray(tc.events)) todayEvents = tc.events;
   }catch(e){}
   function todayMatchHTML(ev){
-    var now = Date.now(), live = ev.kickoff <= now && ev.kickoff >= now-150*60000;
+    var now = Date.now(), li = liveInfo(ev, now), live = li.live;
     var fav = isFavMatch(ev, favTeams.map(function(t){ return t.en; }));
     var terms = teamTermsFor(ev.home).concat(teamTermsFor(ev.away));
     favTeams.forEach(function(t){ if(t.en===ev.home||t.en===ev.away) terms = terms.concat(t.terms||[]); });
     var chs = matchChannels(ev, realEntries, terms).slice(0,3);
     var time = new Date(ev.kickoff).toLocaleTimeString("ar-SA-u-ca-gregory",
       {timeZone:"Asia/Riyadh", hour:"numeric", minute:"2-digit"});
-    var score = (ev.homeScore !== null && ev.homeScore !== undefined && ev.awayScore !== null && ev.awayScore !== undefined)
-      ? ' <span class="mc-vs">'+esc(String(ev.homeScore))+' - '+esc(String(ev.awayScore))+'</span>' : "";
+    var score = li.hasScore ? ' <span class="mc-vs mc-score">'+esc(li.score)+'</span>' : "";
     var chHtml = chs.length
       ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك:</div><div class="mc-chs">'
         + chs.map(function(c){
@@ -3628,7 +3653,7 @@
       + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + (score || '<span class="mc-vs">ضد</span>')
       + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
-      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
+      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(li.label ? li.label + (li.hasScore ? " · النتيجة "+li.score : "") : countdownArabic(ev.kickoff, now))+'</div>'
       + chHtml + '</article>';
   }
   function renderToday(keepFocus){
@@ -3694,8 +3719,19 @@
   renderTeamGrid();
   if(favTeams.length){ refreshMatchChannels(); fetchAllFixtures(); }
   setInterval(function(){
+    var now = Date.now(), anyLive = false;
+    favTeams.forEach(function(t){
+      var st = stateFor(t);
+      if(st.event && (liveInfo(st.event, now).live ||
+         (st.event.kickoff > now && st.event.kickoff - now < 30*60000))) anyLive = true;
+    });
+    var todayLive = todayEvents.some(function(ev){ return liveInfo(ev, now).live; });
+    if(anyLive) fetchAllFixtures(true); /* v0.9.0: live score auto-refresh */
+    if(todayLive || anyLive) fetchToday(true); /* refresh scores even if panel closed */
+    if(anyLive || todayLive) scheduleRender();
     document.querySelectorAll(".mc-count[data-kickoff]").forEach(function(c){
-      c.textContent = countdownArabic(+c.dataset.kickoff, Date.now());
+      if(c.textContent.indexOf("مباشر") === -1)
+        c.textContent = countdownArabic(+c.dataset.kickoff, now);
     });
     if(favTeams.length) showMatchBanner();
   }, 60000);
