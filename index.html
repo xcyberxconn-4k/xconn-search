@@ -25,9 +25,9 @@
     }
   })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Thmanyah font (خط الثمانية) loaded from CDN only; font files are not redistributed in this repo/APK. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/index.css" rel="stylesheet">
 <style>
   :root{
     --bg:#070708; --bg2:#0d0d10; --panel:#151518; --panel2:#1c1c20; --line:#2a2a30;
@@ -44,11 +44,11 @@
       radial-gradient(700px 420px at 0% 0%, rgba(225,6,0,.10), transparent 55%),
       linear-gradient(180deg,var(--bg2),var(--bg) 340px);
     color:var(--ink);
-    font-family:"IBM Plex Sans Arabic", system-ui, sans-serif;
+    font-family:"Thmanyah Sans", system-ui, sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
     min-height:100vh;
   }
-  h1,h2,h3,.brand,.poster-title,.plat-name{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif}
+  h1,h2,h3,.brand,.poster-title,.plat-name{font-family:"Thmanyah Serif Display","Thmanyah Sans",system-ui,sans-serif}
   button{font:inherit; cursor:pointer; min-height:2.25rem}
   :focus{outline:none}
     outline:3px solid var(--yellow); outline-offset:2px;
@@ -68,7 +68,7 @@
   .brand-sub{color:var(--muted);font-size:14px;margin-top:6px}
   .top-spacer{flex:1}
   .clock{text-align:left;direction:ltr}
-  .clock .time{font-family:"Cairo";font-size:26px;font-weight:800;line-height:1}
+  .clock .time{font-family:"Thmanyah Sans";font-size:26px;font-weight:800;line-height:1}
   .clock .date{color:var(--faint);font-size:12.5px;margin-top:3px}
   .badge{
     display:inline-flex;align-items:center;gap:6px;
@@ -215,7 +215,7 @@
     background:linear-gradient(160deg,hsl(var(--h) 65% 22%),hsl(var(--h) 70% 11%));
     border-inline-end:1px solid var(--line);padding:12px 6px;text-align:center;
   }
-  .sat-num .num{font-family:"Cairo";font-size:26px;font-weight:900;line-height:1.1;direction:ltr}
+  .sat-num .num{font-family:"Thmanyah Sans";font-size:26px;font-weight:900;line-height:1.1;direction:ltr}
   .sat-num .num-label{font-size:11px;color:var(--muted);font-weight:800;line-height:1.5}
   .sat-num .sat-name{font-size:11.5px;color:var(--muted);font-weight:700}
   .sat-main{flex:1;padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -230,7 +230,7 @@
   .plat-card{flex-direction:row;align-items:center;gap:15px;padding:18px}
   .plat-logo{
     flex:none;width:74px;height:74px;border-radius:18px;display:grid;place-items:center;
-    font-family:"Cairo";font-weight:900;font-size:16.5px;color:#fff;text-align:center;line-height:1.15;
+    font-family:"Thmanyah Sans";font-weight:900;font-size:16.5px;color:#fff;text-align:center;line-height:1.15;
     background:var(--brand,#333);padding:6px;
   }
   .plat-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
@@ -253,7 +253,7 @@
   .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
   .step .n{
     width:40px;height:40px;border-radius:12px;background:var(--yellow);color:var(--yellow-ink);
-    font-family:"Cairo";font-weight:900;font-size:20px;display:grid;place-items:center;margin-bottom:12px;
+    font-family:"Thmanyah Sans";font-weight:900;font-size:20px;display:grid;place-items:center;margin-bottom:12px;
   }
   .step h3{margin:0 0 7px;font-size:19px;font-weight:900}
   .step p{margin:0;color:var(--muted);line-height:1.9;font-size:15px}
@@ -459,10 +459,10 @@
   .match-card .mc-when{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:14.5px}
   .match-card .mc-teams{display:flex;align-items:center;justify-content:center;gap:18px;
     margin:14px 0 6px;text-align:center}
-  .match-card .mc-team{flex:1;font-family:"Cairo";font-size:clamp(21px,3.4vw,32px);font-weight:900;line-height:1.3}
+  .match-card .mc-team{flex:1;font-family:"Thmanyah Sans";font-size:clamp(21px,3.4vw,32px);font-weight:900;line-height:1.3}
   .match-card .mc-vs{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
     background:rgba(255,196,0,.14);border:1.5px solid rgba(255,196,0,.55);color:var(--yellow);
-    font-family:"Cairo";font-weight:900;font-size:17px}
+    font-family:"Thmanyah Sans";font-weight:900;font-size:17px}
   .match-card .mc-count{text-align:center;color:#7ee2b8;font-weight:900;font-size:18px}
   .match-card .mc-ch-label{color:var(--muted);font-size:14px;font-weight:700;margin:14px 0 8px}
   .match-card .mc-chs{display:flex;gap:9px;flex-wrap:wrap}
@@ -674,7 +674,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.7.0 — بحث سفلي بكيبورد النظام وبدون لوحة مفاتيح داخلية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.7.1 — خط الثمانية + بحث سفلي بكيبورد النظام + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -2154,7 +2154,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.7.0-prototype";
+    return "0.7.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
