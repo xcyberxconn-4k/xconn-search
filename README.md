@@ -59,3 +59,10 @@ Installs as a normal app from the device app store or an APK, **with no develope
   `https://github.com/xcyberxconn-4k/xconn-search/releases/latest/download/XconnSearch-arm.apk`
 - Prototype with demo data. Installs normally, **no developer options / ADB required**.
 - نموذج أولي ببيانات تجريبية، يثبّت تثبيت عادي من Downloader، **بدون خيارات مطوّر**.
+
+---
+
+## v0.2.0 — اشتراك IPTV حقيقي / Real IPTV subscription
+
+- **بالعربي:** من نسخة v0.2.0 يقدر العميل يضيف اشتراكه داخل التطبيق: **Xtream Codes** (رابط السيرفر + اسم المستخدم + كلمة المرور) أو **رابط M3U**. التطبيق يحمّل القائمة ويفهرس القنوات والأفلام والمسلسلات (لين 20,000 عنصر)، والبحث الموحّد يشملها، والتشغيل يفتح في مشغّل الجهاز. **الخصوصية:** بيانات الاشتراك تُحفظ داخل الجهاز فقط (localStorage) ولا تُرسل لأي خادم آخر، ولا توجد أي بيانات اشتراك داخل الكود أو المستودع. باقي المصادر (ساتلايت/XconnTube/منصات) ما زالت بيانات تجريبية في هالنموذج، والمنصات المعروضة: Netflix، Shahid، StarzPlay، TOD، Apple TV، Hulu وغيرها.
+- **English:** From v0.2.0 the user can add their own subscription inside the app: **Xtream Codes** (server URL + username + password) or an **M3U playlist URL**. The app downloads and indexes channels/movies/series (up to 20,000 entries), unified search covers them, and playback opens in the device player. **Privacy:** subscription credentials are stored only on the device (localStorage), never sent anywhere else, and no credentials exist in the code or repo. Other sources (satellite/XconnTube/platforms) are still demo data in this prototype; platforms shown include Netflix, Shahid, StarzPlay, TOD, Apple TV, and Hulu.

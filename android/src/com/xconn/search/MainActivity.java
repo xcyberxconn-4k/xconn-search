@@ -9,6 +9,17 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.zip.GZIPInputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -37,12 +48,95 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new NativeBridge(), "XconnNative");
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         setContentView(webView);
         webView.requestFocus();
         // #tv target makes the prototype use its TV layout.
         webView.loadUrl("file:///android_asset/index.html#tv");
+    }
+
+    /** Bridge for the page: playlist fetching (no CORS limits) + stream playback. */
+    public class NativeBridge {
+        @JavascriptInterface
+        public void fetchText(final String url, final String callbackId) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String result = null;
+                    String error = null;
+                    HttpURLConnection conn = null;
+                    try {
+                        String current = url;
+                        for (int hop = 0; hop < 6; hop++) {
+                            conn = (HttpURLConnection) new URL(current).openConnection();
+                            conn.setConnectTimeout(20000);
+                            conn.setReadTimeout(60000);
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.2 (Android TV)");
+                            conn.setRequestProperty("Accept-Encoding", "gzip");
+                            int code = conn.getResponseCode();
+                            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                String loc = conn.getHeaderField("Location");
+                                conn.disconnect();
+                                if (loc == null) { error = "HTTP " + code; break; }
+                                current = new URL(new URL(current), loc).toString();
+                                continue;
+                            }
+                            if (code < 200 || code >= 300) { error = "HTTP " + code; break; }
+                            InputStream in = conn.getInputStream();
+                            if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
+                                in = new GZIPInputStream(in);
+                            }
+                            BufferedReader reader = new BufferedReader(
+                                    new InputStreamReader(in, "UTF-8"));
+                            StringBuilder sb = new StringBuilder();
+                            char[] buf = new char[16384];
+                            int n;
+                            while ((n = reader.read(buf)) != -1) {
+                                sb.append(buf, 0, n);
+                                if (sb.length() > 40 * 1024 * 1024) break;
+                            }
+                            reader.close();
+                            result = sb.toString();
+                            break;
+                        }
+                    } catch (Exception e) {
+                        error = e.getClass().getSimpleName() + ": " + e.getMessage();
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                    final boolean ok = result != null;
+                    final String payload = ok ? result : (error != null ? error : "unknown error");
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (webView == null) return;
+                            String js = "window.__xconnFetchCb && window.__xconnFetchCb("
+                                    + JSONObject.quote(callbackId) + "," + ok + ","
+                                    + JSONObject.quote(payload) + ")";
+                            webView.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void playStream(final String url, final String title) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(Uri.parse(url), "video/*");
+                        if (title != null) intent.putExtra("title", title);
+                        startActivity(Intent.createChooser(intent, title));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this,
+                                "لا يوجد مشغّل فيديو على الجهاز", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
     }
 
     @Override

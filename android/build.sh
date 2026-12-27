@@ -24,7 +24,7 @@ rm -rf build && mkdir -p build/classes build/dex ../dist
   build/res.zip
 
 # 3. Compile Java (source/target 8 for old ART)
-javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
   -d build/classes \
   $(find src build/gen -name '*.java') 2>&1 | grep -v 'bootstrap class path' || true
 

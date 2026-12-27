@@ -390,6 +390,31 @@
   html[data-hatch-target="tv"] .grid.plat-grid{grid-template-columns:1fr}
   html[data-hatch-target="tv"] .sat-num{width:66px}
   html[data-hatch-target="tv"] .sat-num .num{font-size:25px}
+
+  /* ---------- IPTV subscription ---------- */
+  .sub-panel{max-width:920px;margin:22px auto 0;background:var(--panel);border:1px solid rgba(167,139,250,.45);border-radius:22px;padding:18px;text-align:right}
+  .sub-panel h2{margin:0 0 4px;font-size:22px}
+  .sub-panel .sub-desc{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 14px}
+  .sub-modes{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .sub-mode{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:8px 18px;font-weight:700}
+  .sub-mode[aria-selected="true"]{background:var(--iptv);color:#17102b;border-color:var(--iptv)}
+  .sub-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sub-form .full{grid-column:1/-1}
+  .sub-form label{font-size:13px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px}
+  .sub-form input{width:100%;background:#101013;border:2px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;font-size:16px;padding:11px 14px;direction:ltr;text-align:left}
+  .sub-form input:focus{border-color:var(--yellow);outline:none;box-shadow:0 0 0 5px rgba(255,196,0,.18)}
+  .sub-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:14px;padding:11px 22px;font-weight:800}
+  .btn.primary{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+  .sub-status{color:var(--muted);font-size:14px;line-height:1.7}
+  .sub-status.err{color:#ff8a80}.sub-status.ok{color:#7ee2b8}
+  .sub-list{margin-top:14px;display:grid;gap:8px}
+  .sub-item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;flex-wrap:wrap}
+  .sub-item b{font-size:15px}.sub-item .meta{color:var(--faint);font-size:13px}
+  .sub-item .sp{flex:1}
+  .sub-item button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 14px;font-weight:700}
+  .b.real{background:rgba(167,139,250,.18);color:#cdbffc;border:1px solid rgba(167,139,250,.5)}
+  .b.demo{background:rgba(255,196,0,.12);color:var(--yellow);border:1px solid rgba(255,196,0,.4)}
 </style>
 </head>
 <body>
@@ -404,7 +429,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي — بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.2 — اشتراك IPTV حقيقي + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <div class="clock" aria-hidden="true">
@@ -449,6 +474,28 @@
     </div>
   </section>
 
+
+  <section class="sub-panel" id="subPanel" aria-label="إضافة اشتراك IPTV">
+    <h2>اشتراكات IPTV الخاصة فيك</h2>
+    <p class="sub-desc">أضف اشتراكك مرة وحدة، وبعدها البحث يشمل قنواته وأفلامه ومسلسلاته، والتشغيل يفتح في مشغّل الجهاز. بيانات الاشتراك تبقى داخل جهازك فقط وما تطلع لأي مكان.</p>
+    <div class="sub-modes" role="tablist" aria-label="نوع الاشتراك">
+      <button type="button" class="sub-mode" data-focusable data-submode="xtream" aria-selected="true">Xtream Codes</button>
+      <button type="button" class="sub-mode" data-focusable data-submode="m3u" aria-selected="false">رابط M3U</button>
+    </div>
+    <div class="sub-form">
+      <div class="full"><label for="subName">اسم الاشتراك (اختياري)</label><input id="subName" data-focusable type="text" autocomplete="off" placeholder="اشتراكي" style="direction:rtl;text-align:right"></div>
+      <div class="full" data-xtream><label for="subServer">رابط السيرفر</label><input id="subServer" data-focusable type="url" autocomplete="off" placeholder="http://example.com:8080"></div>
+      <div data-xtream><label for="subUser">اسم المستخدم</label><input id="subUser" data-focusable type="text" autocomplete="off"></div>
+      <div data-xtream><label for="subPass">كلمة المرور</label><input id="subPass" data-focusable type="password" autocomplete="off"></div>
+      <div class="full" data-m3u hidden><label for="subM3u">رابط قائمة M3U</label><input id="subM3u" data-focusable type="url" autocomplete="off" placeholder="http://example.com/playlist.m3u"></div>
+    </div>
+    <div class="sub-actions">
+      <button type="button" class="btn primary" id="subAdd" data-focusable>إضافة وتحميل الاشتراك</button>
+      <span class="sub-status" id="subStatus" aria-live="polite"></span>
+    </div>
+    <div class="sub-list" id="subList"></div>
+  </section>
+
   <nav class="tabs" id="tabs" role="tablist" aria-label="تصفية حسب المصدر"></nav>
   <p class="summary" id="summary" aria-live="polite"></p>
 
@@ -483,7 +530,7 @@
     </div>
   </section>
 
-  <footer>Xconn Search — نموذج أولي للعرض على Hassan وفريق المصنع · النتائج بيانات تجريبية ولا تشغّل محتوى فعليًا بعد</footer>
+  <footer>Xconn Search — نموذج أولي للعرض على Hassan وفريق المصنع · نتائج اشتراك IPTV المضاف حقيقية وتشغّل في مشغّل الجهاز، وباقي المصادر بيانات تجريبية</footer>
 </div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
@@ -512,7 +559,8 @@
   /* ---------------- demo catalog ---------------- */
   var SOURCES = {
     sat:  {label:"ساتلايت",   desc:"تحويل مباشر للقناة + دليل البرامج الآن / التالي", action:"تحويل للقناة"},
-    iptv: {label:"IPTV",      desc:"من اشتراكاتك — قنوات وأفلام ومسلسلات",           action:"تشغيل"},
+    iptv: {label:"IPTV — تجريبي", desc:"بيانات تجريبية للعرض — اشتراكك الحقيقي يظهر فوق", action:"تشغيل"},
+    real: {label:"IPTV — اشتراكك", desc:"نتائج حقيقية من اشتراكك المضاف — التشغيل في مشغّل الجهاز", action:"تشغيل في مشغّل الجهاز"},
     tube: {label:"XconnTube", desc:"نتائج يوتيوب بجودة لين 2160p HDR",              action:"تشغيل في XconnTube"},
     plat: {label:"منصات البث",desc:"تفتح التطبيق مباشرة على نفس البحث",             action:"فتح في التطبيق"}
   };
@@ -594,12 +642,15 @@
   ];
 
   var PLATFORMS = [
-    {name:"Netflix",    ar:"نتفليكس",  color:"#b00610", kw:"netflix نتفليكس فيلم مسلسل"},
-    {name:"Shahid",     ar:"شاهد",     color:"#0e7c86", kw:"shahid شاهد مسلسل عربي فيلم"},
-    {name:"Disney+",    ar:"ديزني بلس",color:"#1b2a6b", kw:"disney ديزني أطفال فيلم"},
+    {name:"Netflix",    ar:"نتفليكس",   color:"#b00610", kw:"netflix نتفليكس فيلم مسلسل"},
+    {name:"Shahid",     ar:"شاهد",      color:"#0e7c86", kw:"shahid شاهد مسلسل عربي فيلم"},
+    {name:"StarzPlay",  ar:"ستارز بلاي",color:"#7c1d5e", kw:"starzplay starz ستارز فيلم مسلسل"},
+    {name:"TOD",        ar:"تود",       color:"#123c7c", kw:"tod تود رياضة مباراة فيلم مسلسل"},
+    {name:"Apple TV",   ar:"آبل تي في", color:"#2b2b30", kw:"apple tv آبل مسلسل فيلم"},
+    {name:"Hulu",       ar:"هولو",      color:"#1ce783", kw:"hulu هولو مسلسل فيلم"},
+    {name:"Disney+",    ar:"ديزني بلس", color:"#1b2a6b", kw:"disney ديزني أطفال فيلم"},
     {name:"Prime Video",ar:"برايم فيديو",color:"#0f4c81",kw:"prime amazon برايم فيلم مسلسل"},
-    {name:"Apple TV+",  ar:"آبل تي في",color:"#2b2b30", kw:"apple tv آبل مسلسل فيلم"},
-    {name:"OSN+",       ar:"أو إس إن", color:"#5b2a86", kw:"osn مسلسل فيلم"}
+    {name:"OSN+",       ar:"أو إس إن",  color:"#5b2a86", kw:"osn مسلسل فيلم"}
   ];
 
   var PRESETS = ["الهلال","فيلم","أخبار","مسلسل","أطفال","كبسة","Dune","4K"];
@@ -643,6 +694,7 @@
     sat:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><path d="M4 20a8 8 0 0 1 8-8"/><path d="M4 20 14.5 9.5"/><circle cx="16.5" cy="7.5" r="2.4"/><path d="M19.5 3.5a5 5 0 0 1 1 4M21.5 1.8a8.5 8.5 0 0 1 1.6 6.6"/></svg>',
     iptv:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="m10 9 5 2.8-5 2.7z" fill="#a78bfa" stroke="none"/><path d="M9 21h6"/></svg>',
     tube:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff4d42" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="m10.2 9.3 4.8 2.7-4.8 2.7z" fill="#ff4d42" stroke="none"/></svg>',
+    real:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="m10 9 5 2.8-5 2.7z" fill="#a78bfa" stroke="none"/><path d="M9 21h6"/></svg>',
     plat:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'
   };
   var PLAY = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -654,13 +706,18 @@
   function groupedResults(){
     var qn = norm(state.q);
     var tokens = qn ? qn.split(" ") : [];
-    var groups = {sat:[],iptv:[],tube:[],plat:[]};
+    var groups = {sat:[],iptv:[],tube:[],plat:[],real:[]};
     CATALOG.forEach(function(it){
       if(!tokens.length || matches(it,tokens)) groups[it.src].push(it);
     });
     ["sat","iptv","tube"].forEach(function(k){
       groups[k].sort(function(a,b){ return score(b,qn,tokens)-score(a,qn,tokens); });
     });
+    if(tokens.length){
+      realEntries.forEach(function(it){ if(matches(it,tokens)) groups.real.push(it); });
+      groups.real.sort(function(a,b){ return score(b,qn,tokens)-score(a,qn,tokens); });
+      if(groups.real.length > 120) groups.real = groups.real.slice(0,120);
+    }
     /* platforms: deep-link search cards — always available for a query,
        and shown as launchers when the box is empty */
     groups.plat = PLATFORMS.slice();
@@ -669,6 +726,20 @@
 
   function cardHTML(it){
     var src = SOURCES[it.src];
+    if(it.src === "real"){
+      var rt = it.title.length > 34 ? it.title.slice(0,34)+"…" : it.title;
+      return '<button type="button" class="card" data-focusable data-stream-id="'+it.id+'" data-open="'+esc(it.title)+'" data-src="real" data-h="'+it.h+'" data-sub="'+esc(it.subName+(it.group?" · "+it.group:""))+'">'
+        + '<span class="poster" style="--h:'+it.h+'"><span class="poster-title">'+esc(rt)+'</span>'
+        +   '<span class="play-ring">'+PLAY+'</span></span>'
+        + '<span class="card-body">'
+        +   '<span class="card-title">'+esc(it.title)+'</span>'
+        +   '<span class="card-meta">'+esc(it.subName+(it.group?" · "+it.group:""))+'</span>'
+        +   '<span class="badges"><span class="b real">اشتراكك</span>'
+        +     (it.group ? '<span class="b">'+esc(it.group)+'</span>' : '')
+        +   '</span>'
+        +   '<span class="action">'+PLAY+src.action+'</span>'
+        + '</span></button>';
+    }
     if(it.src === "sat"){
       return '<button type="button" class="card sat-card" data-focusable data-open="'+esc(it.title)+'" data-src="sat" data-h="'+it.h+'" data-sub="قناة '+esc(it.num)+' · '+esc(it.satName)+' · الآن: '+esc(it.now)+'">'
         + '<span class="sat-num" style="--h:'+it.h+'"><span class="num">'+esc(it.num)+'</span><span class="sat-name">'+esc(it.satName)+'</span></span>'
@@ -715,13 +786,13 @@
 
   function render(){
     var groups = groupedResults();
-    var direct = groups.sat.length + groups.iptv.length + groups.tube.length;
+    var direct = groups.sat.length + groups.iptv.length + groups.tube.length + groups.real.length;
     var total = direct + groups.plat.length;
     var q = state.q.trim();
 
     /* tabs with counts */
     var tabDefs = [["all","الكل",total],["sat","ساتلايت",groups.sat.length],
-                   ["iptv","IPTV",groups.iptv.length],["tube","XconnTube",groups.tube.length],
+                   ["iptv","IPTV",groups.iptv.length + groups.real.length],["tube","XconnTube",groups.tube.length],
                    ["plat","المنصات",groups.plat.length]];
     tabsEl.innerHTML = tabDefs.map(function(t){
       return '<button type="button" class="tab" role="tab" data-focusable data-filter="'+t[0]+'" aria-selected="'+(state.filter===t[0])+'">'
@@ -738,8 +809,8 @@
       html += '<div class="empty"><b>ما لقينا «'+esc(q)+'» مباشرة</b>'
         + 'مو موجود في قنوات الساتلايت ولا اشتراكات IPTV ولا XconnTube — جرّب تبحث عنه داخل منصات البث تحت، أو غيّر كلمة البحث.</div>';
     }
-    ["sat","iptv","tube","plat"].forEach(function(k){
-      if(state.filter !== "all" && state.filter !== k) return;
+    ["real","sat","iptv","tube","plat"].forEach(function(k){
+      if(state.filter !== "all" && state.filter !== k && !(state.filter==="iptv" && k==="real")) return;
       var items = groups[k];
       if(!items.length) return;
       var src = SOURCES[k];
@@ -851,12 +922,17 @@
     sat:"في الجهاز الحقيقي: يحوّل الرسيفر للقناة فورًا على نفس التردد.",
     iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
     tube:"في الجهاز الحقيقي: يفتح المقطع داخل XconnTube بجودته الكاملة.",
-    plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة."
+    plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
+    real:"يفتح البث في مشغّل الجهاز."
   };
-  var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق"};
+  var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق", real:"جارٍ التشغيل من اشتراكك"};
   resultsEl.addEventListener("click", function(e){
     var card = e.target.closest("[data-open]"); if(!card) return;
     lastFocus = card;
+    if(card.dataset.streamId){
+      var entry = realById[card.dataset.streamId];
+      if(entry){ playReal(entry); return; }
+    }
     ovTitle.textContent = card.dataset.open;
     ovSub.textContent = VERBS[card.dataset.src] + (card.dataset.sub ? " — " + card.dataset.sub : "");
     ovNote.textContent = NOTES[card.dataset.src] + " (محاكاة للنموذج الأولي)";
@@ -878,7 +954,7 @@
   /* ---------------- remote / arrow-key navigation ---------------- */
   function focusables(){
     return Array.prototype.slice.call(
-      document.querySelectorAll("[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn")
+      document.querySelectorAll("[data-focusable], #q, .tab, .chip, .card, .kb-key, .icon-btn, .sub-panel input, .sub-panel button")
     ).filter(function(el){
       if(el.disabled || el.hidden) return false;
       var r = el.getBoundingClientRect();
@@ -897,7 +973,7 @@
     var d = dirs[e.key]; if(!d) return;
     var active = document.activeElement;
     /* in the text field, left/right move the caret as usual */
-    if(active === qInput && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+    if(active && active.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
     var list = focusables();
     if(!list.length) return;
     if(list.indexOf(active) === -1){ qInput.focus(); e.preventDefault(); return; }
@@ -922,6 +998,165 @@
       e.preventDefault(); /* stay put at the edge, like a TV UI */
     }
   });
+
+
+  /* ---------------- real IPTV subscriptions ---------------- */
+  var realEntries = [];
+  var realById = {};
+  var subs = [];
+  try{ subs = JSON.parse(localStorage.getItem("xconnSubs") || "[]"); }catch(e){ subs = []; }
+  var subMode = "xtream";
+  var subStatusEl = document.getElementById("subStatus");
+  var subListEl = document.getElementById("subList");
+  var fetchSeq = 0;
+  var fetchCbs = {};
+  window.__xconnFetchCb = function(id, ok, payload){
+    var cb = fetchCbs[id]; delete fetchCbs[id];
+    if(cb) cb(ok, payload);
+  };
+  function fetchText(url, cb){
+    if(window.XconnNative && window.XconnNative.fetchText){
+      var id = "f" + (++fetchSeq);
+      fetchCbs[id] = cb;
+      window.XconnNative.fetchText(url, id);
+    } else if(window.fetch){
+      fetch(url).then(function(r){
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).then(function(t){ cb(true, t); }).catch(function(err){ cb(false, String(err && err.message || err)); });
+    } else cb(false, "لا توجد وسيلة تحميل");
+  }
+  function playReal(entry){
+    if(window.XconnNative && window.XconnNative.playStream){
+      window.XconnNative.playStream(entry.url, entry.title);
+    } else {
+      window.open(entry.url, "_blank");
+    }
+  }
+  /* M3U-PARSER-START */
+  function parseM3U(text, subName, idPrefix){
+    var out = [];
+    var lines = String(text || "").split(/\r?\n/);
+    var pending = null;
+    for(var i=0;i<lines.length && out.length<20000;i++){
+      var line = lines[i].trim();
+      if(!line) continue;
+      if(line.indexOf("#EXTINF") === 0){
+        var comma = line.lastIndexOf(",");
+        var name = comma >= 0 ? line.slice(comma+1).trim() : "";
+        var gm = /group-title="([^"]*)"/.exec(line);
+        var lm = /tvg-logo="([^"]*)"/.exec(line);
+        pending = {title:name || "بدون اسم", group:gm?gm[1]:"", logo:lm?lm[1]:""};
+      } else if(line.charAt(0) === "#"){
+        continue;
+      } else if(pending){
+        out.push({src:"real", id:idPrefix+"-"+out.length, title:pending.title,
+          group:pending.group, logo:pending.logo, url:line, subName:subName,
+          h: 260, kw: pending.group, meta: pending.group, type:"", quality:"", live:false});
+        pending = null;
+      }
+    }
+    return out;
+  }
+  /* M3U-PARSER-END */
+  function xtreamUrl(sub){
+    var base = sub.server.replace(/\/+$/,"");
+    return base + "/get.php?username=" + encodeURIComponent(sub.username)
+      + "&password=" + encodeURIComponent(sub.password) + "&type=m3u_plus&output=ts";
+  }
+  function saveSubs(){ try{ localStorage.setItem("xconnSubs", JSON.stringify(subs)); }catch(e){} }
+  function setStatus(msg, cls){
+    subStatusEl.textContent = msg || "";
+    subStatusEl.className = "sub-status" + (cls ? " " + cls : "");
+  }
+  function rebuildReal(){
+    realById = {};
+    realEntries.forEach(function(it){
+      it._text = norm([it.title, it.group, it.subName].join(" "));
+      it._title = norm(it.title);
+      realById[it.id] = it;
+    });
+  }
+  function renderSubList(){
+    if(!subs.length){ subListEl.innerHTML = ""; return; }
+    subListEl.innerHTML = subs.map(function(sub, i){
+      var count = realEntries.filter(function(it){ return it.subIdx === i; }).length;
+      return '<div class="sub-item"><b>'+esc(sub.name)+'</b>'
+        + '<span class="meta">'+(sub.mode==="xtream" ? "Xtream" : "M3U")+' · '+count+' عنصر مفهرس</span>'
+        + '<span class="sp"></span>'
+        + '<button type="button" data-focusable data-sub-refresh="'+i+'">تحديث</button>'
+        + '<button type="button" data-focusable data-sub-del="'+i+'">حذف</button></div>';
+    }).join("");
+  }
+  function loadSub(i, done){
+    var sub = subs[i]; if(!sub){ if(done) done(); return; }
+    setStatus("جارٍ تحميل اشتراك «" + sub.name + "»…");
+    var url = sub.mode === "xtream" ? xtreamUrl(sub) : sub.m3u;
+    fetchText(url, function(ok, payload){
+      if(!ok){
+        setStatus("تعذّر تحميل «" + sub.name + "»: " + payload, "err");
+        if(done) done(); return;
+      }
+      var entries = parseM3U(payload, sub.name, "s"+i);
+      entries.forEach(function(it){ it.subIdx = i; });
+      realEntries = realEntries.filter(function(it){ return it.subIdx !== i; }).concat(entries);
+      rebuildReal(); renderSubList(); render();
+      setStatus(entries.length
+        ? "تم تحميل «" + sub.name + "»: " + entries.length + " قناة/فيلم/مسلسل — ابحث من خانة البحث فوق."
+        : "تم التحميل لكن ما لقينا عناصر في «" + sub.name + "» — تأكد من البيانات.",
+        entries.length ? "ok" : "err");
+      if(done) done();
+    });
+  }
+  function loadAllSubs(){
+    var i = 0;
+    (function next(){ if(i < subs.length) loadSub(i++, next); })();
+  }
+  document.querySelectorAll("[data-submode]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      subMode = btn.dataset.submode;
+      document.querySelectorAll("[data-submode]").forEach(function(b){
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      document.querySelectorAll("[data-xtream]").forEach(function(el){ el.hidden = subMode !== "xtream"; });
+      document.querySelectorAll("[data-m3u]").forEach(function(el){ el.hidden = subMode !== "m3u"; });
+    });
+  });
+  document.getElementById("subAdd").addEventListener("click", function(){
+    var name = document.getElementById("subName").value.trim() || ("اشتراك " + (subs.length+1));
+    var sub;
+    if(subMode === "xtream"){
+      var server = document.getElementById("subServer").value.trim();
+      var username = document.getElementById("subUser").value.trim();
+      var password = document.getElementById("subPass").value;
+      if(!server || !username || !password){ setStatus("عبّي رابط السيرفر واسم المستخدم وكلمة المرور.", "err"); return; }
+      if(!/^https?:\/\//i.test(server)) server = "http://" + server;
+      sub = {mode:"xtream", name:name, server:server, username:username, password:password};
+    } else {
+      var m3u = document.getElementById("subM3u").value.trim();
+      if(!m3u){ setStatus("حط رابط قائمة M3U.", "err"); return; }
+      sub = {mode:"m3u", name:name, m3u:m3u};
+    }
+    subs.push(sub); saveSubs(); renderSubList();
+    document.getElementById("subPass").value = "";
+    loadSub(subs.length-1);
+  });
+  subListEl.addEventListener("click", function(e){
+    var del = e.target.closest("[data-sub-del]");
+    var ref = e.target.closest("[data-sub-refresh]");
+    if(del){
+      var di = +del.dataset.subDel;
+      subs.splice(di,1); saveSubs();
+      realEntries = realEntries.filter(function(it){ return it.subIdx !== di; });
+      realEntries.forEach(function(it){ if(it.subIdx > di) it.subIdx--; });
+      rebuildReal(); renderSubList(); render();
+      setStatus("تم حذف الاشتراك من الجهاز.");
+    } else if(ref){
+      loadSub(+ref.dataset.subRefresh);
+    }
+  });
+  renderSubList();
+  loadAllSubs();
 
   /* ---------------- clock ---------------- */
   function tickClock(){
