@@ -603,12 +603,7 @@
   .mq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mq-inner{display:inline-block;white-space:nowrap;max-width:none;will-change:transform}
   .mq.is-overflow{text-overflow:clip}
-  .mq.is-overflow .mq-inner{animation:mqScroll var(--mq-dur,9s) ease-in-out 1.2s infinite alternate}
-  .card:focus .mq.is-overflow .mq-inner,.card:hover .mq.is-overflow .mq-inner,
-  .mc-ch:focus.is-overflow .mq-inner,.mc-ch:hover.is-overflow .mq-inner,
-  .today-match:focus-within .mq.is-overflow .mq-inner,.today-match:hover .mq.is-overflow .mq-inner,
-  .match-card:focus-within .mq.is-overflow .mq-inner,.match-card:hover .mq.is-overflow .mq-inner{
-    animation-duration:calc(var(--mq-dur,9s) * .55)}
+  /* v0.7.0: marquee animation only on focused element (see end of stylesheet) */
   @keyframes mqScroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mq-shift,0px))}}
   .card-title.mq{display:block;min-width:0}
   .mc-team.mq{min-width:0}
@@ -646,6 +641,60 @@
     display:grid !important;grid-template-columns:1fr 1fr !important;
     gap:10px !important;width:100% !important}
   html[data-hatch-target="tv"] .today-match{padding:8px 12px;min-width:0}
+
+  /* ---------- v0.7.0 home layout overhaul (Hassan video) ----------
+     Root cause: match cards were rendered INSIDE #results, which in TV
+     mode is only the left column -> one narrow card column in the middle,
+     keyboard occupying the right half, results truncated. Match cards now
+     live in their own full-width row (#matchHome) under the header; below
+     it search+keyboard (right, RTL first column) and tabs+results (left)
+     are separate clear sections that can never overlap. */
+  #matchHome{width:100%;min-width:0}
+  #matchHome:empty{display:none}
+  html[data-hatch-target="tv"] .wrap{
+    grid-template-columns:minmax(380px,42%) minmax(0,1fr);
+    grid-template-rows:auto auto auto minmax(0,1fr);
+    column-gap:18px;row-gap:8px;padding:16px 32px 14px}
+  html[data-hatch-target="tv"] header.top{grid-column:1/-1;grid-row:1}
+  html[data-hatch-target="tv"] #matchHome{grid-column:1/-1;grid-row:2;min-width:0}
+  html[data-hatch-target="tv"] .hero{grid-column:1;grid-row:3/span 2;min-width:0;overflow:hidden}
+  html[data-hatch-target="tv"] .tabs{grid-column:2;grid-row:3;min-width:0;flex-wrap:nowrap;overflow:hidden}
+  html[data-hatch-target="tv"] #results{grid-column:2;grid-row:4;min-width:0;overflow-y:auto;overflow-x:hidden}
+  html[data-hatch-target="tv"] .match-cards{margin:0}
+  html[data-hatch-target="tv"] .search-shell,html[data-hatch-target="tv"] .keyboard{width:100%;min-width:0}
+  html[data-hatch-target="tv"] .kb-row{width:100%}
+  html[data-hatch-target="tv"] .kb-key{min-width:0}
+  html[data-hatch-target="tv"] .chips{flex-wrap:nowrap;overflow:hidden}
+  html[data-hatch-target="tv"] .chip{white-space:nowrap}
+  html[data-hatch-target="tv"] .grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+  html[data-hatch-target="tv"] .card,html[data-hatch-target="tv"] .group{min-width:0;max-width:100%}
+  html[data-hatch-target="tv"] .group-head{flex-wrap:nowrap;min-width:0}
+  html[data-hatch-target="tv"] .group-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* marquee: ONLY on the focused element, clipped inside its box, slower.
+     Previously every overflowing name scrolled all the time and slid over
+     neighbours (incl. the ضد badge) in the narrow column. */
+  .mq{position:relative;overflow:hidden !important;text-overflow:ellipsis}
+  .mq-inner{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  .mq.is-overflow .mq-inner{animation:none;transform:none}
+  .card:focus .mq.is-overflow .mq-inner,
+  .mc-ch:focus.is-overflow .mq-inner,
+  .today-match:focus-within .mq.is-overflow .mq-inner,
+  .match-card:focus-within .mq.is-overflow .mq-inner{
+    max-width:none;overflow:visible;text-overflow:clip;
+    animation:mqScroll var(--mq-dur,14s) ease-in-out .7s infinite alternate}
+  .mc-team.mq{display:block;flex:1 1 0;min-width:0;max-width:100%}
+  .mc-vs{position:relative;z-index:2}
+  .match-card .mc-top{flex-wrap:nowrap;min-width:0}
+  .match-card .mc-comp{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .match-card .mc-when{flex:none;white-space:nowrap}
+  .match-card .mc-ch small{flex:none;max-width:42%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .match-card .mc-ch bdi{flex:1 1 auto;min-width:0}
+  @media(prefers-reduced-motion:reduce){
+    .card:focus .mq.is-overflow .mq-inner,.mc-ch:focus.is-overflow .mq-inner,
+    .today-match:focus-within .mq.is-overflow .mq-inner,
+    .match-card:focus-within .mq.is-overflow .mq-inner{animation:none;max-width:100%}
+  }
 </style>
 </head>
 <body>
@@ -660,7 +709,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.6.9 — لوجو نهائي: Search. Stream. Matches Today. Everything. + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.7.0 — ترتيب رئيسية نظيف: بطاقات المباريات بعرض كامل + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -672,6 +721,8 @@
       <div class="date" id="clockDate"></div>
     </div>
   </header>
+
+  <section id="matchHome" aria-label="مباريات فرقي"></section>
 
 
   <section class="upd-panel" id="updPanel" aria-label="تحديث التطبيق" hidden>
@@ -1157,7 +1208,7 @@
           var rtl = /[\u0600-\u06FF]/.test(inner.textContent || "");
           el.classList.add("is-overflow");
           el.style.setProperty("--mq-shift", (rtl ? overflow + 10 : -(overflow + 10)) + "px");
-          el.style.setProperty("--mq-dur", Math.max(5, Math.min(16, 4 + overflow / 22)) + "s");
+          el.style.setProperty("--mq-dur", Math.max(9, Math.min(26, 8 + overflow / 13)) + "s");
           el.title = inner.textContent.trim();
         }else{
           el.classList.remove("is-overflow");
@@ -1174,7 +1225,8 @@
   });
   function render(){
     var ae = document.activeElement;
-    var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae)))
+    var matchHomeEl = document.getElementById("matchHome");
+    var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae) || (matchHomeEl && matchHomeEl.contains(ae))))
       ? focusSignature(ae) : "";
     var groups = groupedResults();
     var direct = groups.sat.length + groups.iptv.length + groups.tube.length + (groups.realTotal || groups.real.length);
@@ -1196,7 +1248,9 @@
       : 'كل محتوى الجهاز في مكان واحد — اكتب أو اختر مثالًا، والنتائج تتفلتر لحظيًا من <b>٤ مصادر</b>';
 
     var html = "";
-    if(!q && state.filter === "all" && typeof matchCardsHTML === "function") html += matchCardsHTML();
+    /* v0.7.0: match cards in their own full-width row under the header */
+    if(matchHomeEl) matchHomeEl.innerHTML =
+      (!q && state.filter === "all" && typeof matchCardsHTML === "function") ? matchCardsHTML() : "";
     if(q && direct === 0 && (state.filter==="all" || state.filter==="plat")){
       html += '<div class="empty"><b>ما لقينا «'+esc(q)+'» مباشرة</b>'
         + 'مو موجود في قنوات الساتلايت ولا اشتراكات IPTV ولا XconnTube — جرّب تبحث عنه داخل منصات البث تحت، أو غيّر كلمة البحث.</div>';
@@ -1224,7 +1278,7 @@
       if(again) again.focus({preventScroll:true});
     }
     clearBtn.hidden = !q;
-    requestAnimationFrame(function(){ setupMarquees(resultsEl); });
+    requestAnimationFrame(function(){ setupMarquees(resultsEl); if(matchHomeEl) setupMarquees(matchHomeEl); });
     document.querySelectorAll("#chips .chip").forEach(function(c){
       c.classList.toggle("active", norm(c.dataset.q) === norm(q) && !!q);
     });
@@ -1367,7 +1421,7 @@
     real:"يفتح البث في مشغّل الجهاز."
   };
   var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق", real:"جارٍ التشغيل من اشتراكك"};
-  resultsEl.addEventListener("click", function(e){
+  function handleOpenClick(e){
     var card = e.target.closest("[data-open]"); if(!card) return;
     lastFocus = card;
     if(card.dataset.src === "sat" && window.XconnNative && XconnNative.openSatelliteChannel){
@@ -1389,7 +1443,10 @@
     void overlay.offsetWidth;
     overlay.classList.add("playing");
     document.getElementById("ovClose").focus();
-  });
+  }
+  resultsEl.addEventListener("click", handleOpenClick);
+  var matchHomeClickEl = document.getElementById("matchHome");
+  if(matchHomeClickEl) matchHomeClickEl.addEventListener("click", handleOpenClick);
   function closeOverlay(){
     overlay.hidden = true;
     overlay.classList.remove("playing");
@@ -1420,7 +1477,7 @@
   if(window.MutationObserver){
     /* narrow targets: clock/countdown text elsewhere must not bust cache */
     var navObs = new MutationObserver(invalidateNavCache);
-    [resultsEl, tabsEl, chipsEl, kbEl,
+    [resultsEl, tabsEl, chipsEl, kbEl, document.getElementById("matchHome"),
      document.getElementById("todayPanel"),
      document.getElementById("teamPanel"),
      document.getElementById("subPanel"),
@@ -1450,8 +1507,12 @@
       (banner && !banner.hidden ? "b1" : "b0") +
       (clearBtn.hidden ? "c0" : "c1") +
       (kbEl.hidden ? "k0" : "k1");
-    if(navCache && navCache.key === key && navCache.items.length &&
-       document.contains(navCache.items[0].el))
+    /* v0.7.0 focus trap: never reuse a cache whose items are stale or
+       outside the open panel (that let focus jump/wrap to header buttons
+       while scrolling the team picker). Panel rects are recomputed fresh
+       below because the panel scrolls under the cached geometry. */
+    if(!panel && navCache && navCache.key === key && navCache.items.length &&
+       navCache.items.every(function(it){ return document.contains(it.el); }))
       return navCache.items;
     var items = [];
     Array.prototype.forEach.call(document.querySelectorAll(
@@ -1465,7 +1526,7 @@
       items.push({el:el, rect:{left:r.left, right:r.right, top:r.top,
         bottom:r.bottom, width:r.width, height:r.height}});
     });
-    navCache = {key:key, items:items};
+    if(!panel) navCache = {key:key, items:items};
     return items;
   }
   function focusables(){
@@ -1491,7 +1552,21 @@
     if(r2.bottom <= vh - 8 && r2.top >= 8 && r2.right <= vw && r2.left >= 0) return;
     try{ el.scrollIntoView({block:"nearest", inline:"nearest", behavior:"auto"}); }catch(err){}
   }
-  document.addEventListener("focusin", function(e){ ensureVisible(e.target); });
+  var lastPanelFocus = null;
+  document.addEventListener("focusin", function(e){
+    var panel = openPanelEl();
+    if(panel){
+      if(panel.contains(e.target)){ lastPanelFocus = e.target; ensureVisible(e.target); return; }
+      /* focus tried to escape the open panel (e.g. to a header button):
+         pull it straight back inside */
+      var back = (lastPanelFocus && panel.contains(lastPanelFocus))
+        ? lastPanelFocus
+        : panel.querySelector('[aria-selected="true"], [data-focusable]');
+      if(back && back !== e.target) back.focus({preventScroll:true});
+      return;
+    }
+    ensureVisible(e.target);
+  });
   /* Android Back (native calls this): close topmost UI, else let app exit */
   window.__xconnBack = function(){
     if(editingField){ stopEditing(true); return true; }
@@ -1530,6 +1605,12 @@
         return true;
       }
       if(act && isFormField(act)){ if(act.readOnly) startEditing(act); else advanceField(act); return true; }
+      var enterPanel = openPanelEl();
+      if(enterPanel && act && !enterPanel.contains(act)){
+        var pin = enterPanel.querySelector('[aria-selected="true"], [data-focusable]');
+        if(pin) pin.focus({preventScroll:true});
+        return true;
+      }
       if(act && act !== document.body && act.click){ act.click(); return true; }
       var first = focusables()[0];
       if(first) first.focus();
@@ -1556,7 +1637,10 @@
       if(items[i].el === active){ activeItem = items[i]; break; }
     if(!activeItem){
       var panel = openPanelEl();
-      (panel && items[0] ? items[0].el : qInput).focus();
+      var inside = panel
+        ? (panel.querySelector('[aria-selected="true"]') || items[0] && items[0].el)
+        : qInput;
+      if(inside) inside.focus({preventScroll:true});
       return true;
     }
     var best = null, bestScore = Infinity;
@@ -1565,6 +1649,8 @@
       var scoreVal = navScore(activeItem.rect, items[j].rect, d);
       if(scoreVal < bestScore){ bestScore = scoreVal; best = items[j].el; }
     }
+    var openPanel = openPanelEl();
+    if(best && openPanel && !openPanel.contains(best)) best = null; /* trap */
     if(best) best.focus({preventScroll:true}); /* focusin ensureVisible scrolls instantly if needed */
     return true; /* stay put at the edge, like a TV UI */
   }
@@ -2171,7 +2257,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.6.9-prototype";
+    return "0.7.0-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

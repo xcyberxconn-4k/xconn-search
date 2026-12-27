@@ -27,6 +27,14 @@
 
 
 
+### v0.7.0 — ترتيب رئيسية نظيف
+
+من فيديو حسن: الرئيسية كانت مكسورة — بطاقة المباراة عمود ضيق في النص لأنها كانت تُرسم داخل عمود النتائج، والكيبورد ماخذ النصف الأيمن، والنتائج مقطوعة من اليسار، والنص المتحرك ينزلق فوق جيرانه وزر «ضد»، وتركيز الريموت في لوحة «فرقي» يقفز/يلف لأزرار الترويسة أثناء التمرير. v0.7.0: بطاقات المباريات صارت في صفها الخاص بعرض الشاشة كامل (عمودان) تحت الترويسة مباشرة، وتحتّها البحث والكيبورد في قسم والتبويبات والنتائج في قسم ثاني منفصل بدون تداخل أو قطع. النص المتحرك صار يتحرك فقط على العنصر المركّز عليه بالريموت، مقصوصًا داخل صندوقه وبسرعة أبطأ، وبدون ما يغطي زر «ضد». وتركيز اللوحات محبوس داخلها فعليًا: إحداثيات عناصر اللوحة تُحسب طازجة كل ضغطة (بدون كاش قديم أثناء التمرير)، وأي محاولة هروب للتركيز لأزرار الترويسة ترجع داخل اللوحة فورًا، وEnter برا اللوحة ما يضغط أزرار الترويسة.
+
+### v0.7.0 — clean home layout overhaul
+
+From Hassan's video: the home screen was broken — the match card was a narrow column in the middle because it rendered inside the results column, the keyboard took the right half, results were truncated on the left, marquee text slid over neighbours and the «ضد» badge, and remote focus in the team picker jumped/wrapped to header buttons while scrolling. v0.7.0: match cards now live in their own full-width two-column row directly under the header; below it, search+keyboard and tabs+results are separate clear sections with no overlap or truncation. Marquee text now scrolls only on the remote-focused element, clipped inside its box, slower, never covering the «ضد» badge. Panel focus is truly trapped: panel item geometry is recomputed fresh on every press (no stale cache while scrolling), any focus escape to header buttons is pulled straight back inside, and Enter outside the panel cannot click header buttons.
+
 ### v0.6.9 — اللوجو النهائي بالشعار الكامل
 
 اللوجو المبهر نفسه بعد ملاحظة حسن على الشعار: صار مكتوبًا تحت الاسم **Search. Stream. Matches Today. Everything.** حتى يشمل مباريات اليوم (`assets/logo_final2.png`، 1280×720). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب العدسة بكل كثافات mipmap. هذي النسخة الوحيدة اللي تُنشر من سلسلة اللوجو (v0.6.6–v0.6.8 ما نُشرت إصداراتها).
