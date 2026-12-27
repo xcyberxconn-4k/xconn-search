@@ -27,6 +27,14 @@
 
 
 
+### v0.6.3 — لوحة فرقي بعرض كامل
+
+شكل لوحة «فرقي» كان مكسور: الفرق محصورة في عمودين ضيقين وباقي الشاشة فاضي وعناوين الدوريات مزاحة — السبب إن حاوية الفرق نفسها كانت شبكة، فصارت عناوين الدوريات والشبكات الداخلية عناصر فيها. v0.6.3: اللوحة بعرض الشاشة كامل، كل دوري قسم بعرض كامل عنوانه واضح وتحته شبكة فرق ٤ أعمدة بأزرار مضغوطة، وتمرير التركيز داخل اللوحة فقط بأقل حركة بدون قفزات. نفس الإصلاح على لوحات مباريات اليوم (عمودان) والاشتراكات والتحديثات: عرض كامل وفتح بدون قفزة تمرير.
+
+### v0.6.3 — full-width team picker
+
+The «فرقي» panel layout was broken: teams squeezed into two narrow columns, huge empty space, league labels displaced — the outer container was itself a grid, so league headings and the nested per-league grids became its items. v0.6.3: the panel is full-width, each league is a full-width section with a clear title row and a 4-column team grid with compact buttons, and focus scrolling moves only the panel by the minimal delta (no jumps). Same treatment for today's-matches (2 columns), subscriptions, and updates panels: full width, opens without a scroll jump.
+
 ### v0.6.2 — فرقي بدون لاق + خاص بأجهزة Xconn و Aceconn
 
 لوحة «فرقي» كانت تلق أول دقيقة أو دقيقتين عند فتحها ثم تصير سلسة — السبب تحميل المباريات ومطابقة القناة الناقلة من آلاف عناصر الاشتراك على نفس خيط الواجهة. v0.6.2: اللوحة تفتح فورًا، مطابقة القنوات صارت مجزأة غير حاجبة (فريق كل نبضة) ومن مجموعة قنوات حية/رياضية مختصرة بدل كل العناصر، إعادة رسم الرئيسية مدمجة ومؤجلة لين تقفل اللوحة، جلب المباريات متدرج وينتخطى الكاش الطازج (أقل من ٦ ساعات)، وبحث دليل البرامج ينتظر إغلاق اللوحة.

@@ -551,6 +551,38 @@
     box-shadow:0 0 0 6px rgba(255,196,0,.25);border-color:var(--yellow);
   }
   .sub-panel input:focus,.team-custom input:focus{outline:none}
+
+  /* ---------- v0.6.3 panel layout fix ----------
+     Bug: #teamGrid was itself .team-grid, so league <h3> headings and the
+     nested per-league grids became items of an outer grid -> two narrow
+     columns, displaced league labels, huge empty space. Outer container is
+     now a plain block; each league is a full-width section with a 4-col grid. */
+  .team-panel,.today-panel,.upd-panel{
+    top:76px;inset-inline:32px;max-width:none;width:auto;margin:0;
+    max-height:calc(100vh - 104px);padding:20px 24px;overflow-y:auto;
+    overscroll-behavior:contain;scrollbar-width:none}
+  .team-panel::-webkit-scrollbar,.today-panel::-webkit-scrollbar,
+  .upd-panel::-webkit-scrollbar{width:0;height:0}
+  html[data-hatch-target="tv"] .sub-panel{top:76px;inset-inline:32px;
+    max-height:calc(100vh - 104px)}
+  .team-sections{display:block;width:100%}
+  .team-section{width:100%;margin-bottom:6px}
+  .team-league{margin:16px 0 10px;padding-bottom:6px;width:100%;
+    border-bottom:1px solid var(--line)}
+  .team-section:first-child .team-league{margin-top:2px}
+  .team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:10px;width:100%}
+  @media(max-width:900px){.team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:620px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .team-opt{min-height:50px;padding:9px 8px;font-size:16px;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team-opt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+  @media(max-width:900px){.today-list{grid-template-columns:1fr}}
+  .team-search-results{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  @media(max-width:900px){.team-search-results{grid-template-columns:1fr}}
+  .team-opt,.team-result,.today-match .mc-ch,.upd-actions .btn,
+  .team-custom input,.team-custom .btn{scroll-margin:96px 0 28px}
   /* v0.6.2 device gate */
   .device-lock{position:fixed;inset:0;z-index:9999;background:#050508;color:#fff;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -573,7 +605,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.6.2 — فرقي بدون لاق + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.6.3 — لوحة فرقي بعرض كامل + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -621,7 +653,7 @@
   <section class="team-panel" id="teamPanel" aria-label="فرقي المفضلة" hidden>
     <h2>⚽ فرقي المفضلة</h2>
     <p class="desc">اختر فريق من كل دوري يعجبك — سعودي، إنجليزي، إسباني، أوروبي — واضغط مرة ثانية للإلغاء. بطاقات مبارياتهم الجاية تظهر في الرئيسية مرتبة بالأقرب، مع القناة الناقلة من اشتراكك أنت.</p>
-    <div class="team-grid" id="teamGrid"></div>
+    <div class="team-sections" id="teamGrid"></div>
     <div class="team-custom">
       <input id="teamCustom" data-focusable type="text" readonly enterkeyhint="done" autocomplete="off" placeholder="فريق ثاني؟ اكتب اسمه بالإنجليزي أو العربي">
       <button type="button" class="btn primary" id="teamCustomSave" data-focusable>بحث وإضافة</button>
@@ -1343,10 +1375,21 @@
   /* keep focused element visible: instant scroll only when off-screen */
   function ensureVisible(el){
     if(!el || el === qInput || !el.getBoundingClientRect) return;
-    var r = el.getBoundingClientRect();
+    /* v0.6.3: inside a panel scroll ONLY that panel by the minimal delta
+       (with a comfort margin), instead of scrollIntoView which also moved
+       the page behind and made the panel jump. */
+    var panel = openPanelEl();
+    if(panel && panel.contains(el)){
+      var pr = panel.getBoundingClientRect(), r = el.getBoundingClientRect();
+      var topPad = 84, botPad = 24;
+      if(r.top < pr.top + topPad) panel.scrollTop -= (pr.top + topPad - r.top);
+      else if(r.bottom > pr.bottom - botPad) panel.scrollTop += (r.bottom - (pr.bottom - botPad));
+      return;
+    }
+    var r2 = el.getBoundingClientRect();
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var vw = window.innerWidth || document.documentElement.clientWidth;
-    if(r.bottom <= vh - 8 && r.top >= 8 && r.right <= vw && r.left >= 0) return;
+    if(r2.bottom <= vh - 8 && r2.top >= 8 && r2.right <= vw && r2.left >= 0) return;
     try{ el.scrollIntoView({block:"nearest", inline:"nearest", behavior:"auto"}); }catch(err){}
   }
   document.addEventListener("focusin", function(e){ ensureVisible(e.target); });
@@ -2012,7 +2055,7 @@
       if(diagToggle){ diagToggle.setAttribute("aria-expanded","false"); diagToggle.textContent = "التشخيص ▸"; }
     }
     subToggle.setAttribute("aria-expanded", String(open));
-    if(open){ var f = document.getElementById("subName"); if(f) f.focus(); }
+    if(open){ subPanel.scrollTop = 0; var f = document.getElementById("subName"); if(f) f.focus({preventScroll:true}); }
     else { stopPhoneSetup(); subToggle.focus(); }
   }
   if(isTV) subPanel.hidden = true;
@@ -2029,11 +2072,11 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.6.2-prototype";
+    return "0.6.3-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
-    if(open){ (updInfo && updInfo.newer ? updNow : updCheck).focus(); }
+    if(open){ updPanel.scrollTop = 0; (updInfo && updInfo.newer ? updNow : updCheck).focus({preventScroll:true}); }
     else updBtn.focus();
   }
   function renderUpd(){
@@ -2665,16 +2708,16 @@
   function renderTeamGrid(keepFocusEn){
     var html = groupTeamsByLeague().map(function(g){
       var n = g.teams.filter(function(t){ return isFav(t.en); }).length;
-      return '<h3 class="team-league">'+esc(g.league.ar)
+      return '<div class="team-section"><h3 class="team-league">'+esc(g.league.ar)
         + (n ? '<span class="cnt">مختار '+n+'</span>' : '') + '</h3>'
-        + '<div class="team-grid">' + g.teams.map(teamOptHTML).join("") + '</div>';
+        + '<div class="team-grid">' + g.teams.map(teamOptHTML).join("") + '</div></div>';
     }).join("");
     var extra = favTeams.filter(function(t){
       return !TEAMS.some(function(x){ return x.en === t.en; });
     });
     if(extra.length)
-      html += '<h3 class="team-league">⭐ فرق أضفتها بنفسك</h3><div class="team-grid">'
-        + extra.map(teamOptHTML).join("") + '</div>';
+      html += '<div class="team-section"><h3 class="team-league">⭐ فرق أضفتها بنفسك</h3><div class="team-grid">'
+        + extra.map(teamOptHTML).join("") + '</div></div>';
     document.getElementById("teamGrid").innerHTML = html;
     document.getElementById("teamBtn").textContent =
       favTeams.length ? "⚽ فرقي (" + favTeams.length + ")" : "⚽ فرقي";
@@ -2701,10 +2744,10 @@
     if(!wasFav) fetchFixturesFor(favTeams[favTeams.length-1]);
   }
   document.getElementById("teamBtn").addEventListener("click", function(){
-    teamPanel.hidden = false; renderTeamGrid();
+    teamPanel.hidden = false; renderTeamGrid(); teamPanel.scrollTop = 0;
     teamStatus.textContent = favStatusText();
     var sel = teamPanel.querySelector('[aria-selected="true"]') || teamPanel.querySelector(".team-opt");
-    if(sel) sel.focus();
+    if(sel) sel.focus({preventScroll:true});
   });
   document.getElementById("teamClose").addEventListener("click", function(){
     teamPanel.hidden = true; document.getElementById("teamBtn").focus();
@@ -2851,11 +2894,11 @@
     });
   }
   document.getElementById("todayBtn").addEventListener("click", function(){
-    todayPanel.hidden = false;
+    todayPanel.hidden = false; todayPanel.scrollTop = 0;
     renderToday();
     fetchToday(false);
     var first = todayPanel.querySelector(".mc-ch") || document.getElementById("todayRefresh");
-    if(first) first.focus();
+    if(first) first.focus({preventScroll:true});
   });
   document.getElementById("todayClose").addEventListener("click", function(){
     todayPanel.hidden = true; document.getElementById("todayBtn").focus();
