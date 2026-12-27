@@ -27,6 +27,14 @@
 
 
 
+### v0.6.8 — اللوجو المبهر النهائي
+
+اللوجو النهائي المبهر اللي اعتمده حسن بحماس: مكبرة ذهبية زجاجية بانعكاس وإضاءة سينمائية لامّة كل شيء حولها وداخلها — منصات ومباريات وساتلايت وأفلام وقنوات، بدون تركيز على مصدر واحد (`assets/logo_final.png`، 1280×720). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب العدسة بكل كثافات mipmap. هذي النسخة تحل محل v0.6.6 و v0.6.7 اللي ما نُشرت إصداراتهما.
+
+### v0.6.8 — final wow logo
+
+The final wow logo Hassan enthusiastically approved: a golden glass magnifier with reflection and cinematic lighting gathering everything inside and around it — platforms, matches, satellite, movies, and channels, with no single source dominating (`assets/logo_final.png`, 1280x720). Installed as the banner at all densities (160x90 to 640x360) and as an icon cropped from the lens center at all mipmap densities. This release supersedes v0.6.6 and v0.6.7, whose releases were not published.
+
 ### v0.6.7 — اللوجو النهائي
 
 اللوجو النهائي بعد تصحيح حسن: مكبرة زجاجية بانعكاس لامّة كل شيء **بالتساوي** — بداخلها بلاطات يوتيوب والمنصات والمباريات والساتلايت بحجم واحد بدون تركيز على يوتيوب وبدون تكراره، وحولها بلاطات بقية المصادر (`assets/logo_f.png`). رُكّب بانرًا بكل الكثافات (160×90 إلى 640×360) وأيقونة مقصوصة من قلب المكبرة بكل كثافات mipmap. هذي النسخة تحل محل v0.6.6 اللي ما نُشرت.
