@@ -25,6 +25,15 @@
 2. تطبيق Android TV فعلي: بحث في قنوات/دليل الساتلايت من بيانات الجهاز، اشتراك IPTV يضيفه العميل، بحث XconnTube، وبطاقات منصات بروابط عميقة.
 3. توزيع عبر متجر أجهزة Xconn/Aceconn وتحديثات من هذا المستودع.
 
+
+### v0.2.1 — إصلاح لوحة المفاتيح المزدوجة
+
+خانة البحث تستخدم لوحة المفاتيح العربية المدمجة فقط (`readonly` + `inputmode="none"` تمنع لوحة مفاتيح النظام من الظهور فوقها)، ولوحة المفاتيح الفعلية ما زالت تكتب. حقول الاشتراك (Xtream/M3U) تبقي لوحة مفاتيح النظام لأنها تحتاج إدخال روابط وبيانات، مع تمرير تلقائي يخلي الحقل المركّز ظاهر فوقها (`adjustResize` + `scrollIntoView`). لوحة الاشتراكات صارت طبقة تفتح بزر «اشتراكات IPTV» على التلفزيون، ووضع التلفزيون المضغوط صار يشتغل فعليًا.
+
+### v0.2.1 — double-keyboard fix
+
+The search box uses only the built-in Arabic keyboard (`readonly` + `inputmode="none"` stops the system IME opening on top of it); physical keyboards still type. Subscription fields keep the system keyboard (they need URL/credential entry) with auto-scroll keeping the focused field visible (`adjustResize` + `scrollIntoView`). The subscription panel is now an overlay opened from the "اشتراكات IPTV" button on TV, and the compact TV layout now actually activates.
+
 ---
 
 ## English

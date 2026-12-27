@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         setContentView(webView);
         webView.requestFocus();
         // #tv target makes the prototype use its TV layout.
-        webView.loadUrl("file:///android_asset/index.html#tv");
+        webView.loadUrl("file:///android_asset/index.html#hatch_target=tv");
     }
 
     /** Bridge for the page: playlist fetching (no CORS limits) + stream playback. */
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(60000);
                             conn.setInstanceFollowRedirects(false);
-                            conn.setRequestProperty("User-Agent", "XconnSearch/0.2 (Android TV)");
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.2.1 (Android TV)");
                             conn.setRequestProperty("Accept-Encoding", "gzip");
                             int code = conn.getResponseCode();
                             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {

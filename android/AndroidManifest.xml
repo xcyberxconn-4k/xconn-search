@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xconn.search"
-    android:versionCode="2"
-    android:versionName="0.2.0-prototype">
+    android:versionCode="3"
+    android:versionName="0.2.1-prototype">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28" />
 
@@ -25,6 +25,7 @@
             android:banner="@drawable/banner"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize|stateHidden"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
