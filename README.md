@@ -27,6 +27,14 @@
 
 
 
+### v0.7.2 — إصلاح الرئيسية: الأقسام ظاهرة والبطاقات متساوية
+
+من فيديو وصوت حسن: أقسام الساتلايت والمنصات اختفت من التصميم الجديد، وبطاقات المباريات غير متساوية (وحدة ضخمة يسار وبطاقتين يمين وفراغ)، وشريط التبويبات شكله غريب. السبب إن البطاقات غير المتساوية ضغطت صف النتائج برا الشاشة. v0.7.2: بطاقات مباريات متساوية الارتفاع في شبكة عمودين (بحد أقصى ٤، `grid-auto-rows:1fr` وتمدد كامل وأزرار القنوات أسفل البطاقة)، وتبويبات نظيفة بعرض كامل (الكل، ساتلايت، IPTV، XconnTube، منصات) مع عدّادات، وأقسام نتائج مضغوطة تظهر كلها بدون بحث (ساتلايت وIPTV تجريبي وXconnTube ومنصات) والبحث يفلتر الكل.
+
+### v0.7.2 — home fix: sections visible, equal match cards
+
+From Hassan's video and voice note: the satellite/platforms sections disappeared in the new design, match cards were unequal (one huge on the left, two on the right, empty space), and the tabs bar looked odd — the unequal cards squeezed the results row off screen. v0.7.2: equal-height match cards in a two-column grid (cap 4, `grid-auto-rows:1fr`, full stretch, channel buttons pinned to the card bottom), clean full-width tabs (الكل، ساتلايت، IPTV، XconnTube، منصات) with counts, and compact result groups all visible with no query (demo satellite, IPTV, XconnTube, platforms) while search filters everything.
+
 ### v0.7.1 — خط الثمانية
 
 بطلب حسن صارت الواجهة العربية بخط **الثمانية**: النصوص بـ **Thmanyah Sans** والعناوين بـ **Thmanyah Serif Display**، مع خط النظام بديلًا عند عدم توفر الاتصال. الخط يُحمّل من CDN فقط (`https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/index.css`) ولا تُوزّع ملفات الخط داخل المستودع أو الـ APK. شكرًا لفريق/قناة الثمانية على الخط الجميل، ولمشروع `thmanyah-font-web` على إتاحته للويب.

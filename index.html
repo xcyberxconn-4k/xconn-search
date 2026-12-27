@@ -660,6 +660,43 @@
     .today-match:focus-within .mq.is-overflow .mq-inner,
     .match-card:focus-within .mq.is-overflow .mq-inner{animation:none;max-width:100%}
   }
+
+  /* ---------- v0.7.2 home fix (Hassan video/voice) ----------
+     Sections (satellite/platforms/...) looked gone: unequal match cards
+     (one huge, two stacked, empty space) squeezed the results row off
+     screen and the tabs bar looked like odd thin lines. Equal-height
+     compact match cards, clean full-width tabs, compact result groups so
+     satellite/IPTV/XconnTube/platforms are visibly present with no query. */
+  .match-cards{align-items:stretch;grid-auto-rows:1fr}
+  .match-cards .match-card{height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+  .match-card .mc-chs{margin-top:auto}
+  .match-card .mc-ch-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs{align-items:stretch}
+  .tab{justify-content:center;white-space:nowrap}
+  html[data-hatch-target="tv"] .wrap{grid-template-rows:auto auto auto minmax(0,1fr) auto;row-gap:7px}
+  html[data-hatch-target="tv"] #matchHome{max-height:308px;overflow:hidden}
+  html[data-hatch-target="tv"] .match-cards{grid-auto-rows:1fr;align-items:stretch;height:100%}
+  html[data-hatch-target="tv"] .match-cards .match-card{height:100%;min-height:0;overflow:hidden}
+  html[data-hatch-target="tv"] .match-card .mc-teams{margin:4px 0 0}
+  html[data-hatch-target="tv"] .match-card .mc-count{line-height:1.35}
+  html[data-hatch-target="tv"] .match-card .mc-ch-label{margin:5px 0 4px}
+  html[data-hatch-target="tv"] .match-card .mc-chs{display:flex;gap:7px;flex-wrap:nowrap}
+  html[data-hatch-target="tv"] .match-card .mc-ch{flex:1 1 0;min-height:34px}
+  html[data-hatch-target="tv"] .tabs{display:flex;gap:8px;padding:6px;background:rgba(21,21,24,.92);
+    border:1px solid var(--line);border-radius:999px;position:static}
+  html[data-hatch-target="tv"] .tab{flex:1 1 0;min-width:0;min-height:42px;padding:7px 8px;
+    font-size:15.5px;border-radius:999px;background:transparent;border-color:transparent}
+  html[data-hatch-target="tv"] .tab[aria-selected="true"]{background:var(--yellow);color:var(--yellow-ink)}
+  html[data-hatch-target="tv"] .tab .count{flex:none}
+  html[data-hatch-target="tv"] #results{min-height:0;overflow-y:auto;padding-bottom:8px}
+  html[data-hatch-target="tv"] .group{margin-top:14px}
+  html[data-hatch-target="tv"] .group:first-child{margin-top:2px}
+  html[data-hatch-target="tv"] .group-head{margin-bottom:8px}
+  html[data-hatch-target="tv"] .group-ico{width:34px;height:34px}
+  html[data-hatch-target="tv"] .group-head h2{font-size:20px}
+  html[data-hatch-target="tv"] .grid{gap:10px}
+  html[data-hatch-target="tv"] .grid.sat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-hatch-target="tv"] .grid.plat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -674,7 +711,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.7.1 — خط الثمانية + بحث سفلي بكيبورد النظام + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.7.2 — أقسام ظاهرة وبطاقات متساوية + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1182,7 +1219,7 @@
     /* tabs with counts */
     var tabDefs = [["all","الكل",total],["sat","ساتلايت",groups.sat.length],
                    ["iptv","IPTV",groups.iptv.length + (groups.realTotal || groups.real.length)],["tube","XconnTube",groups.tube.length],
-                   ["plat","المنصات",groups.plat.length]];
+                   ["plat","منصات",groups.plat.length]];
     tabsEl.innerHTML = tabDefs.map(function(t){
       return '<button type="button" class="tab" role="tab" data-focusable data-filter="'+t[0]+'" aria-selected="'+(state.filter===t[0])+'">'
         + (t[0]!=="all" ? '<span class="dot '+t[0]+'"></span>' : '')
@@ -2154,7 +2191,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.7.1-prototype";
+    return "0.7.2-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
