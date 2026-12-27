@@ -165,6 +165,85 @@ public class MainActivity extends Activity {
         }
 
 
+
+        /** Open a web/deep link in the app that handles it (platform search etc.). */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { openUrlInternal(url, null); }
+            });
+        }
+
+        /** Open search inside YouTube/XconnTube or a streaming platform. */
+        @JavascriptInterface
+        public void openAppSearch(final String platform, final String query) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    String q = query == null ? "" : query.trim();
+                    String enc = Uri.encode(q);
+                    String url;
+                    String pkg = null;
+                    String p = platform == null ? "" : platform;
+                    if ("youtube".equalsIgnoreCase(p) || "xconntube".equalsIgnoreCase(p)) {
+                        url = "https://www.youtube.com/results?search_query=" + enc;
+                        pkg = "io.gh.reisxd.tizentube.cobalt"; // XconnTube
+                    } else if ("Netflix".equalsIgnoreCase(p)) {
+                        url = "https://www.netflix.com/search?q=" + enc;
+                    } else if ("Shahid".equalsIgnoreCase(p)) {
+                        url = "https://shahid.mbc.net/ar/search?q=" + enc;
+                    } else if ("StarzPlay".equalsIgnoreCase(p)) {
+                        url = "https://starzplay.com/search?q=" + enc;
+                    } else if ("TOD".equalsIgnoreCase(p)) {
+                        url = "https://www.tod.tv/en/search?q=" + enc;
+                    } else if ("Apple TV".equalsIgnoreCase(p)) {
+                        url = "https://tv.apple.com/search?term=" + enc;
+                    } else if ("Hulu".equalsIgnoreCase(p)) {
+                        url = "https://www.hulu.com/search?q=" + enc;
+                    } else if ("Disney+".equalsIgnoreCase(p)) {
+                        url = "https://www.disneyplus.com/search?q=" + enc;
+                    } else if ("Prime Video".equalsIgnoreCase(p)) {
+                        url = "https://www.primevideo.com/search/ref=atv_nb_sug?phrase=" + enc;
+                    } else if ("OSN+".equalsIgnoreCase(p)) {
+                        url = "https://www.osnplus.com/en/search?q=" + enc;
+                    } else {
+                        url = "https://www.google.com/search?q=" + Uri.encode(p + " " + q);
+                    }
+                    openUrlInternal(url, pkg);
+                }
+            });
+        }
+
+        private void openUrlInternal(String url, String preferredPackage) {
+            if (url == null || url.length() == 0) return;
+            Uri uri = Uri.parse(url);
+            // 1) Preferred app (XconnTube) if installed
+            if (preferredPackage != null) {
+                try {
+                    getPackageManager().getPackageInfo(preferredPackage, 0);
+                    Intent i = new Intent(Intent.ACTION_VIEW, uri);
+                    i.setPackage(preferredPackage);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return;
+                } catch (Exception ignored) { }
+            }
+            // 2) Any app that handles the link (platform app / YouTube / browser)
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, uri);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) { }
+            // 3) Chooser as last resort
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, uri);
+                startActivity(Intent.createChooser(i, "فتح الرابط"));
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this,
+                        "ما فيه تطبيق على الجهاز يفتح هالرابط", Toast.LENGTH_LONG).show();
+            }
+        }
+
         /** Open the device DVB app (LiveTV / DVBPlay) on a satellite channel number. */
         @JavascriptInterface
         public void openSatelliteChannel(final int number, final String name) {

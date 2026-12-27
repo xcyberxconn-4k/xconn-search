@@ -474,7 +474,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.4.1 — تحديث من داخل التطبيق + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.2 — فتح حقيقي ليوتيوب والمنصات + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
@@ -826,7 +826,7 @@
         + '</span></button>';
     }
     var shortTitle = it.title.length > 34 ? it.title.slice(0,34)+"…" : it.title;
-    return '<button type="button" class="card" data-focusable data-open="'+esc(it.title)+'" data-src="'+it.src+'" data-h="'+it.h+'" data-sub="'+esc(it.meta||"")+'">'
+    return '<button type="button" class="card" data-focusable data-open="'+esc(it.title)+'" data-search="'+esc(it.searchQ||it.title)+'" data-src="'+it.src+'" data-h="'+it.h+'" data-sub="'+esc(it.meta||"")+'">'
       + '<span class="poster" style="--h:'+it.h+'"><span class="poster-title">'+esc(shortTitle)+'</span>'
       +   '<span class="play-ring">'+PLAY+'</span></span>'
       + '<span class="card-body">'
@@ -847,7 +847,7 @@
     var line = q
       ? 'ابحث عن <b>«'+esc(q)+'»</b> داخل '+esc(p.ar)
       : 'افتح '+esc(p.ar)+' وابحث من داخله';
-    return '<button type="button" class="card plat-card" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
+    return '<button type="button" class="card plat-card" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-plat="'+esc(p.name)+'" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
       + '<span class="plat-logo" style="--brand:'+p.color+'">'+esc(p.name)+'</span>'
       + '<span class="plat-main">'
       +   '<span class="plat-name">'+esc(p.name)+' <span style="color:var(--faint);font-size:15px">'+esc(p.ar)+'</span></span>'
@@ -885,13 +885,14 @@
     ["real","sat","iptv","tube","plat"].forEach(function(k){
       if(state.filter !== "all" && state.filter !== k && !(state.filter==="iptv" && k==="real")) return;
       var items = groups[k];
-      if(!items.length) return;
+      if(!items.length && !(k==="tube" && q)) return;
       var src = SOURCES[k];
       html += '<section class="group" aria-label="'+src.label+'">'
         + '<div class="group-head"><span class="group-ico">'+ICONS[k]+'</span>'
         + '<h2>'+src.label+'</h2><span class="desc">'+src.desc+'</span>'
         + '<span class="gcount">'+items.length+' نتيجة</span></div>'
         + '<div class="grid '+(k==="sat"?"sat-grid":k==="plat"?"plat-grid":"")+'">'
+        + (k==="tube" && q ? cardHTML({src:"tube",title:"ابحث عن «"+q+"» في XconnTube",type:"بحث يوتيوب",meta:"يفتح XconnTube على نفس كلمة البحث",quality:"2160p HDR",h:0,searchQ:q}) : "")
         + items.map(function(it){ return k==="plat" ? platHTML(it) : cardHTML(it); }).join("")
         + '</div></section>';
     });
@@ -986,6 +987,49 @@
     if(again) again.focus();
   });
 
+
+  /* ---------------- real open actions (v0.4.2) ---------------- */
+  function enc(q){ return encodeURIComponent(String(q||"").trim()); }
+  function youtubeSearchUrl(q){ return "https://www.youtube.com/results?search_query=" + enc(q); }
+  function youtubeWatchUrl(id){ return "https://www.youtube.com/watch?v=" + enc(id); }
+  var PLATFORM_SEARCH = {
+    "Netflix":     function(q){ return "https://www.netflix.com/search?q=" + enc(q); },
+    "Shahid":      function(q){ return "https://shahid.mbc.net/ar/search?q=" + enc(q); },
+    "StarzPlay":   function(q){ return "https://starzplay.com/search?q=" + enc(q); },
+    "TOD":         function(q){ return "https://www.tod.tv/en/search?q=" + enc(q); },
+    "Apple TV":    function(q){ return "https://tv.apple.com/search?term=" + enc(q); },
+    "Hulu":        function(q){ return "https://www.hulu.com/search?q=" + enc(q); },
+    "Disney+":     function(q){ return "https://www.disneyplus.com/search?q=" + enc(q); },
+    "Prime Video": function(q){ return "https://www.primevideo.com/search/ref=atv_nb_sug?phrase=" + enc(q); },
+    "OSN+":        function(q){ return "https://www.osnplus.com/en/search?q=" + enc(q); }
+  };
+  function platformSearchUrl(name,q){
+    var f = PLATFORM_SEARCH[name];
+    return f ? f(q) : ("https://www.google.com/search?q=" + enc(name + " " + q));
+  }
+  function openExternal(url){
+    if(window.XconnNative && XconnNative.openUrl){ XconnNative.openUrl(url); return true; }
+    var w = window.open(url, "_blank");
+    return !!w;
+  }
+  function openTube(title){
+    var q = (title || state.q || "").trim();
+    if(window.XconnNative && XconnNative.openAppSearch){
+      XconnNative.openAppSearch("youtube", q); return;
+    }
+    openExternal(youtubeSearchUrl(q));
+  }
+  function openPlatform(name){
+    var q = state.q.trim() || name;
+    if(window.XconnNative && XconnNative.openAppSearch){
+      XconnNative.openAppSearch(name, q); return;
+    }
+    openExternal(platformSearchUrl(name, q));
+  }
+  /* exposed for tests */
+  window.__xconnUrls = {youtubeSearchUrl:youtubeSearchUrl, youtubeWatchUrl:youtubeWatchUrl,
+                        platformSearchUrl:platformSearchUrl};
+
   /* ---------------- simulated player overlay ---------------- */
   var ovTitle = document.getElementById("ovTitle");
   var ovSub = document.getElementById("ovSub");
@@ -994,8 +1038,8 @@
   var NOTES = {
     sat:"يفتح LiveTV/DVBPlay ويكتب رقم القناة مثل الريموت — فعّل خدمة التحويل مرة وحدة من الإعدادات.",
     iptv:"في الجهاز الحقيقي: يشغّل من اشتراك IPTV المضاف على الجهاز.",
-    tube:"في الجهاز الحقيقي: يفتح المقطع داخل XconnTube بجودته الكاملة.",
-    plat:"في الجهاز الحقيقي: يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
+    tube:"يفتح البحث داخل XconnTube.",
+    plat:"يفتح تطبيق المنصة على صفحة البحث بنفس الكلمة.",
     real:"يفتح البث في مشغّل الجهاز."
   };
   var VERBS = {sat:"جارٍ التحويل إلى", iptv:"جارٍ التشغيل من اشتراكك", tube:"جارٍ الفتح في XconnTube", plat:"جارٍ فتح التطبيق", real:"جارٍ التشغيل من اشتراكك"};
@@ -1006,6 +1050,8 @@
       XconnNative.openSatelliteChannel(parseInt(card.dataset.num,10)||0, card.dataset.open);
       return;
     }
+    if(card.dataset.src === "tube"){ openTube(card.dataset.search || card.dataset.open); return; }
+    if(card.dataset.src === "plat"){ openPlatform(card.dataset.plat || card.dataset.open); return; }
     if(card.dataset.streamId){
       var entry = realById[card.dataset.streamId];
       if(entry){ playReal(entry); return; }
