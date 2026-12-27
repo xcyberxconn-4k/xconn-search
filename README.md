@@ -27,6 +27,14 @@
 
 
 
+### v0.7.3 — أقرب مباراتين جنب بعض والنتائج ظاهرة
+
+من فيديو حسن: ٣ بطاقات مباريات صارت وحدة طويلة يسار وبطاقتين متراكبتين يمين وفراغ، وأقسام النتائج تحت التبويبات برا الشاشة. v0.7.3: الرئيسية تعرض **أقرب مباراتين فقط** متساويتين جنب بعض في صف واحد ثابت الارتفاع (158px على التلفزيون) وبطاقات أضغط، وباقي الفرق في «مباريات اليوم» و«فرقي». صغّرنا صفوف الترويسة والتبويبات والبحث حتى تبقى التبويبات وأول صف نتائج ظاهرة على شاشة التلفزيون، والتنقّل بالريموت يمرّر حاوية النتائج نفسها بسلاسة للوصول لكل الأقسام.
+
+### v0.7.3 — next two matches side by side, results visible
+
+From Hassan's video: 3 match cards became one tall card on the left, two stacked on the right, empty space, and the results sections below the tabs were off screen. v0.7.3: home shows only the **next two matches**, equal side by side in one fixed-height compact row (158px on TV); other teams live in «مباريات اليوم» / «فرقي». Header/tabs/search rows slimmed so tabs + first results row stay visible on the TV viewport, and remote navigation scrolls the results container itself smoothly to reach every section.
+
 ### v0.7.2 — إصلاح الرئيسية: الأقسام ظاهرة والبطاقات متساوية
 
 من فيديو وصوت حسن: أقسام الساتلايت والمنصات اختفت من التصميم الجديد، وبطاقات المباريات غير متساوية (وحدة ضخمة يسار وبطاقتين يمين وفراغ)، وشريط التبويبات شكله غريب. السبب إن البطاقات غير المتساوية ضغطت صف النتائج برا الشاشة. v0.7.2: بطاقات مباريات متساوية الارتفاع في شبكة عمودين (بحد أقصى ٤، `grid-auto-rows:1fr` وتمدد كامل وأزرار القنوات أسفل البطاقة)، وتبويبات نظيفة بعرض كامل (الكل، ساتلايت، IPTV، XconnTube، منصات) مع عدّادات، وأقسام نتائج مضغوطة تظهر كلها بدون بحث (ساتلايت وIPTV تجريبي وXconnTube ومنصات) والبحث يفلتر الكل.
