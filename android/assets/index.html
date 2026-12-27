@@ -473,6 +473,15 @@
   .team-opt small{display:block;color:var(--faint);font-weight:700;font-size:12.5px;margin-top:3px;direction:ltr}
   .team-opt[aria-selected="true"]{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
   .team-opt[aria-selected="true"] small{color:#5c4a00}
+  .team-league{margin:18px 0 10px;font-size:19px;font-weight:900;color:var(--yellow);
+    display:flex;align-items:center;gap:10px}
+  .team-league:first-child{margin-top:4px}
+  .team-league .cnt{color:var(--muted);font-size:13.5px;font-weight:800}
+  .team-opt .tick{display:none;font-weight:900}
+  .team-opt[aria-selected="true"] .tick{display:inline}
+  .match-cards{display:grid;gap:4px}
+  @media(min-width:1500px){.match-cards{grid-template-columns:1fr 1fr;gap:14px}
+    .match-cards .match-card{margin:14px 0 4px}}
   .team-custom{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
   .team-custom input{flex:1;min-width:200px;background:#101013;border:2px solid var(--line);
     border-radius:14px;color:var(--ink);font:inherit;font-size:16px;padding:11px 14px}
@@ -528,10 +537,10 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.5.0 — تنبيه مباريات فريقك + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.5.1 — فرقك المفضلة حسب الدوري + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
-    <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فريقي</button>
+    <button type="button" class="btn" id="teamBtn" data-focusable>⚽ فرقي</button>
     <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
     <button type="button" class="btn" id="tuneToggle" data-focusable>تفعيل خدمة التحويل</button>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
@@ -561,16 +570,16 @@
     <button type="button" id="matchBannerClose" data-focusable aria-label="إغلاق التنبيه">✕</button>
   </div>
 
-  <section class="team-panel" id="teamPanel" aria-label="فريقي المفضل" hidden>
-    <h2>⚽ فريقي المفضل</h2>
-    <p class="desc">اختر فريقك مرة وحدة، وبطاقة مباراته الجاية تظهر لك في الرئيسية مع القناة الناقلة من اشتراكك أنت — كل شيء داخل Xconn Search.</p>
+  <section class="team-panel" id="teamPanel" aria-label="فرقي المفضلة" hidden>
+    <h2>⚽ فرقي المفضلة</h2>
+    <p class="desc">اختر فريق من كل دوري يعجبك — سعودي، إنجليزي، إسباني، أوروبي — واضغط مرة ثانية للإلغاء. بطاقات مبارياتهم الجاية تظهر في الرئيسية مرتبة بالأقرب، مع القناة الناقلة من اشتراكك أنت.</p>
     <div class="team-grid" id="teamGrid"></div>
     <div class="team-custom">
       <input id="teamCustom" data-focusable type="text" autocomplete="off" placeholder="فريق ثاني؟ اكتب اسمه بالإنجليزي أو العربي">
-      <button type="button" class="btn primary" id="teamCustomSave" data-focusable>اعتماد</button>
+      <button type="button" class="btn primary" id="teamCustomSave" data-focusable>إضافة الفريق</button>
     </div>
     <div class="upd-actions">
-      <button type="button" class="btn" id="teamRemove" data-focusable>إزالة الفريق المفضل</button>
+      <button type="button" class="btn" id="teamRemove" data-focusable>إزالة كل الفرق</button>
       <button type="button" class="btn" id="teamClose" data-focusable>إغلاق ✕</button>
     </div>
     <div class="upd-status" id="teamStatus" role="status"></div>
@@ -934,7 +943,21 @@
       + '</span></button>';
   }
 
+  function focusSignature(el){
+    if(!el || !el.dataset) return "";
+    var keys = ["filter","streamId","open","src","plat","num","key","kb","q","teamEn","subRefresh","subDel","submode"];
+    var parts = [];
+    keys.forEach(function(k){
+      if(el.dataset[k] !== undefined)
+        parts.push('[data-'+k.replace(/([A-Z])/g,"-$1").toLowerCase()+'="'
+          + String(el.dataset[k]).replace(/\\/g,"\\\\").replace(/"/g,'\\"') + '"]');
+    });
+    return parts.join("");
+  }
   function render(){
+    var ae = document.activeElement;
+    var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae)))
+      ? focusSignature(ae) : "";
     var groups = groupedResults();
     var direct = groups.sat.length + groups.iptv.length + groups.tube.length + groups.real.length;
     var total = direct + groups.plat.length;
@@ -955,7 +978,7 @@
       : 'كل محتوى الجهاز في مكان واحد — اكتب أو اختر مثالًا، والنتائج تتفلتر لحظيًا من <b>٤ مصادر</b>';
 
     var html = "";
-    if(!q && state.filter === "all" && typeof matchCardHTML === "function") html += matchCardHTML();
+    if(!q && state.filter === "all" && typeof matchCardsHTML === "function") html += matchCardsHTML();
     if(q && direct === 0 && (state.filter==="all" || state.filter==="plat")){
       html += '<div class="empty"><b>ما لقينا «'+esc(q)+'» مباشرة</b>'
         + 'مو موجود في قنوات الساتلايت ولا اشتراكات IPTV ولا XconnTube — جرّب تبحث عنه داخل منصات البث تحت، أو غيّر كلمة البحث.</div>';
@@ -978,6 +1001,10 @@
       html = '<div class="empty"><b>لا توجد نتائج في هذا المصدر</b>جرّب مصدرًا ثانيًا من الأعلى أو كلمة بحث مختلفة.</div>';
     }
     resultsEl.innerHTML = html;
+    if(keepSel && (document.activeElement === document.body || !document.contains(document.activeElement))){
+      var again = document.querySelector(keepSel);
+      if(again) again.focus({preventScroll:true});
+    }
     clearBtn.hidden = !q;
     document.querySelectorAll("#chips .chip").forEach(function(c){
       c.classList.toggle("active", norm(c.dataset.q) === norm(q) && !!q);
@@ -1201,6 +1228,11 @@
     return false;
   };
   document.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && document.activeElement === qInput){
+      var target = kbEl.querySelector(".kb-key") || resultsEl.querySelector(".mc-ch, .card");
+      if(target){ target.focus(); e.preventDefault(); }
+      return;
+    }
     if(e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack"){
       if(window.__xconnBack()) e.preventDefault();
       return;
@@ -1208,8 +1240,14 @@
     var dirs = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
     var d = dirs[e.key]; if(!d) return;
     var active = document.activeElement;
-    /* in the text field, left/right move the caret as usual */
-    if(active && active.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+    /* text fields: left/right move the caret, but at the edge (or in the
+       readonly search box) they move the remote focus instead of trapping it */
+    if(active && active.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight")){
+      var atStart = false, atEnd = false;
+      try{ atStart = active.selectionStart === 0;
+           atEnd = active.selectionStart >= String(active.value||"").length; }catch(err){}
+      if(!active.readOnly && !(e.key === "ArrowLeft" && atStart) && !(e.key === "ArrowRight" && atEnd)) return;
+    }
     var list = focusables();
     if(!list.length) return;
     if(list.indexOf(active) === -1){
@@ -1227,14 +1265,18 @@
       var primary = dx*d[0] + dy*d[1];
       if(primary < 8) return;
       var perp = Math.abs(dx*d[1] - dy*d[0]);
-      var scoreVal = primary + perp*2.2;
+      /* aligned rows/columns win: overlapping perpendicular range = no penalty */
+      var overlap = d[1] !== 0
+        ? (b.left < r.right && b.right > r.left)
+        : (b.top < r.bottom && b.bottom > r.top);
+      var scoreVal = primary + (overlap ? perp*0.35 : perp*2.2);
       if(scoreVal < bestScore){ bestScore = scoreVal; best = el; }
     });
     if(best){
       e.preventDefault();
       best.focus({preventScroll:true});
       best.scrollIntoView({block:"nearest", behavior:"smooth"});
-    } else if(d[1] !== 0){
+    } else {
       e.preventDefault(); /* stay put at the edge, like a TV UI */
     }
   });
@@ -1745,7 +1787,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.5.0-prototype";
+    return "0.5.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -1833,26 +1875,62 @@
   setTimeout(function(){ checkUpdates(false); }, 2500);
   document.getElementById("subClose").addEventListener("click", function(){ setSubPanel(false); });
 
-  /* ---------------- v0.5.0 match alerts ---------------- */
+  /* ---------------- v0.5.1 multi-team match alerts ---------------- */
   /* MATCH-START */
-  var TEAMS = [
-    {ar:"الهلال", en:"Al-Hilal", terms:["الهلال","hilal","al hilal","al-hilal"]},
-    {ar:"النصر", en:"Al-Nassr", terms:["النصر","nassr","al nassr","al-nassr"]},
-    {ar:"الاتحاد", en:"Al-Ittihad", terms:["الاتحاد","ittihad","al ittihad"]},
-    {ar:"الأهلي", en:"Al-Ahli", terms:["الاهلي","ahli","al ahli","al-ahli"]},
-    {ar:"الشباب", en:"Al-Shabab", terms:["الشباب","shabab","al shabab"]},
-    {ar:"الاتفاق", en:"Al-Ettifaq", terms:["الاتفاق","ettifaq","al ettifaq"]},
-    {ar:"القادسية", en:"Al-Qadsiah", terms:["القادسيه","qadsiah","al qadsiah","qadisiyah"]},
-    {ar:"التعاون", en:"Al-Taawoun", terms:["التعاون","taawoun","al taawoun"]},
-    {ar:"ريال مدريد", en:"Real Madrid", terms:["ريال مدريد","real madrid"]},
-    {ar:"برشلونة", en:"Barcelona", terms:["برشلونه","barcelona","barca"]},
-    {ar:"مانشستر سيتي", en:"Manchester City", terms:["مانشستر سيتي","manchester city","man city"]},
-    {ar:"ليفربول", en:"Liverpool", terms:["ليفربول","liverpool"]},
-    {ar:"آرسنال", en:"Arsenal", terms:["ارسنال","arsenal"]},
-    {ar:"بايرن ميونخ", en:"Bayern Munich", terms:["بايرن","bayern"]},
-    {ar:"باريس سان جيرمان", en:"Paris Saint-Germain", terms:["باريس","paris saint","psg"]},
-    {ar:"إنتر", en:"Inter Milan", terms:["انتر","inter milan","internazionale"]}
+  var LEAGUES = [
+    {id:"saudi", ar:"🇸🇦 الدوري السعودي"},
+    {id:"epl", ar:"🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي"},
+    {id:"laliga", ar:"🇪🇸 الدوري الإسباني"},
+    {id:"europe", ar:"🏆 أبطال أوروبا / عالمي"}
   ];
+  var TEAMS = [
+    {league:"saudi", ar:"الهلال", en:"Al-Hilal", terms:["الهلال","hilal","al hilal","al-hilal"]},
+    {league:"saudi", ar:"النصر", en:"Al-Nassr", terms:["النصر","nassr","al nassr","al-nassr"]},
+    {league:"saudi", ar:"الاتحاد", en:"Al-Ittihad", terms:["الاتحاد","ittihad","al ittihad"]},
+    {league:"saudi", ar:"الأهلي", en:"Al-Ahli", terms:["الاهلي","ahli","al ahli","al-ahli"]},
+    {league:"saudi", ar:"الشباب", en:"Al-Shabab", terms:["الشباب","shabab","al shabab"]},
+    {league:"saudi", ar:"الاتفاق", en:"Al-Ettifaq", terms:["الاتفاق","ettifaq","al ettifaq"]},
+    {league:"saudi", ar:"القادسية", en:"Al-Qadsiah", terms:["القادسيه","qadsiah","al qadsiah","qadisiyah"]},
+    {league:"saudi", ar:"التعاون", en:"Al-Taawoun", terms:["التعاون","taawoun","al taawoun"]},
+    {league:"epl", ar:"آرسنال", en:"Arsenal", terms:["ارسنال","arsenal"]},
+    {league:"epl", ar:"مانشستر سيتي", en:"Manchester City", terms:["مانشستر سيتي","manchester city","man city"]},
+    {league:"epl", ar:"ليفربول", en:"Liverpool", terms:["ليفربول","liverpool"]},
+    {league:"epl", ar:"مانشستر يونايتد", en:"Manchester United", terms:["مانشستر يونايتد","manchester united","man united"]},
+    {league:"epl", ar:"تشيلسي", en:"Chelsea", terms:["تشيلسي","chelsea"]},
+    {league:"epl", ar:"توتنهام", en:"Tottenham Hotspur", terms:["توتنهام","tottenham","spurs"]},
+    {league:"epl", ar:"نيوكاسل", en:"Newcastle United", terms:["نيوكاسل","newcastle"]},
+    {league:"laliga", ar:"ريال مدريد", en:"Real Madrid", terms:["ريال مدريد","real madrid"]},
+    {league:"laliga", ar:"برشلونة", en:"Barcelona", terms:["برشلونه","barcelona","barca"]},
+    {league:"laliga", ar:"أتلتيكو مدريد", en:"Atletico Madrid", terms:["اتلتيكو","atletico"]},
+    {league:"laliga", ar:"إشبيلية", en:"Sevilla", terms:["اشبيليه","sevilla"]},
+    {league:"laliga", ar:"فالنسيا", en:"Valencia", terms:["فالنسيا","valencia"]},
+    {league:"laliga", ar:"أتلتيك بلباو", en:"Athletic Bilbao", terms:["بلباو","athletic bilbao","athletic club"]},
+    {league:"europe", ar:"بايرن ميونخ", en:"Bayern Munich", terms:["بايرن","bayern"]},
+    {league:"europe", ar:"باريس سان جيرمان", en:"Paris Saint-Germain", terms:["باريس","paris saint","psg"]},
+    {league:"europe", ar:"إنتر", en:"Inter Milan", terms:["انتر","inter milan","internazionale"]},
+    {league:"europe", ar:"ميلان", en:"AC Milan", terms:["ميلان","ac milan"]},
+    {league:"europe", ar:"يوفنتوس", en:"Juventus", terms:["يوفنتوس","juventus"]},
+    {league:"europe", ar:"بوروسيا دورتموند", en:"Borussia Dortmund", terms:["دورتموند","dortmund"]},
+    {league:"europe", ar:"نابولي", en:"Napoli", terms:["نابولي","napoli"]}
+  ];
+  function groupTeamsByLeague(){
+    return LEAGUES.map(function(l){
+      return {league:l, teams:TEAMS.filter(function(t){ return t.league === l.id; })};
+    }).filter(function(g){ return g.teams.length; });
+  }
+  function toggleFavTeam(list, team){
+    var out = (list||[]).slice();
+    for(var i=0;i<out.length;i++){
+      if(out[i].en === team.en){ out.splice(i,1); return out; }
+    }
+    out.push(team); return out;
+  }
+  function sortMatchCards(items, nowMs, cap){
+    return (items||[]).filter(function(it){
+        return it && it.event && it.event.kickoff >= nowMs - 150*60000;
+      }).slice().sort(function(a,b){ return a.event.kickoff - b.event.kickoff; })
+      .slice(0, cap || 4);
+  }
   var SPORTS_CHANNEL_TERMS = ["ssc","bein","be in","ثمانيه","thmanyah","alkass","الكاس",
     "ad sports","ابوظبي الرياضيه","dubai sports","دبي الرياضيه","saudi sports","الرياضيه السعوديه",
     "shahid sports","tod","starzplay sports","on time sports","اون تايم","kora","sport"];
@@ -1976,28 +2054,66 @@
   }
   /* MATCH-END */
 
-  var favTeam = null;
-  try{ favTeam = JSON.parse(localStorage.getItem("xconnFavTeam") || "null"); }catch(e){}
-  var matchState = {event:null, channels:[], epgDoneFor:"", loading:false};
+  var favTeams = [];
   try{
-    var mc = JSON.parse(localStorage.getItem("xconnMatchCache") || "null");
-    if(mc && favTeam && mc.teamEn === favTeam.en && mc.event &&
-       mc.event.kickoff > Date.now() - 150*60000) matchState.event = mc.event;
+    favTeams = JSON.parse(localStorage.getItem("xconnFavTeams") || "null") || [];
+    if(!favTeams.length){
+      var legacy = JSON.parse(localStorage.getItem("xconnFavTeam") || "null");
+      if(legacy && legacy.en) favTeams = [legacy];
+    }
+  }catch(e){ favTeams = []; }
+  var matchStates = {}; /* en -> {team,event,channels,epgDoneFor,loading} */
+  function stateFor(team){
+    if(!matchStates[team.en])
+      matchStates[team.en] = {team:team, event:null, channels:[], epgDoneFor:"", loading:false};
+    matchStates[team.en].team = team;
+    return matchStates[team.en];
+  }
+  try{
+    var cache2 = JSON.parse(localStorage.getItem("xconnMatchCacheV2") || "{}");
+    favTeams.forEach(function(t){
+      var c = cache2[t.en];
+      if(c && c.event && c.event.kickoff > Date.now() - 150*60000)
+        stateFor(t).event = c.event;
+    });
+    if(!Object.keys(cache2).length && favTeams.length === 1){
+      var mc = JSON.parse(localStorage.getItem("xconnMatchCache") || "null");
+      if(mc && mc.teamEn === favTeams[0].en && mc.event &&
+         mc.event.kickoff > Date.now() - 150*60000)
+        stateFor(favTeams[0]).event = mc.event;
+    }
   }catch(e){}
+  function saveFavs(){
+    try{
+      localStorage.setItem("xconnFavTeams", JSON.stringify(favTeams));
+      if(favTeams.length === 1) localStorage.setItem("xconnFavTeam", JSON.stringify(favTeams[0]));
+      else localStorage.removeItem("xconnFavTeam");
+    }catch(e){}
+  }
+  function saveCache(){
+    try{
+      var out = {};
+      favTeams.forEach(function(t){
+        var st = matchStates[t.en];
+        if(st && st.event) out[t.en] = {event:st.event, at:Date.now()};
+      });
+      localStorage.setItem("xconnMatchCacheV2", JSON.stringify(out));
+    }catch(e){}
+  }
+  function isFav(en){ return favTeams.some(function(t){ return t.en === en; }); }
 
   function teamArName(en){
     for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].ar;
+    for(var j=0;j<favTeams.length;j++) if(favTeams[j].en === en) return favTeams[j].ar;
     return en;
   }
-  function matchCardHTML(){
-    if(!favTeam || !matchState.event) return "";
-    var ev = matchState.event, now = Date.now();
-    if(ev.kickoff < now - 150*60000) return "";
+  function matchCardHTMLFor(st){
+    var ev = st.event, now = Date.now();
     var live = ev.kickoff <= now;
     var when = new Date(ev.kickoff).toLocaleString("ar-SA-u-ca-gregory",
       {timeZone:"Asia/Riyadh", weekday:"long", day:"numeric", month:"long",
        hour:"numeric", minute:"2-digit"});
-    var chs = matchState.channels;
+    var chs = st.channels;
     var chHtml = chs.length
       ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
         + chs.map(function(c){
@@ -2010,32 +2126,41 @@
       : (subs.length
           ? '<div class="mc-ch-label">ما لقينا قناة ناقلة واضحة في اشتراكك بعد — حدّث الاشتراك أو ابحث باسم الفريق.</div>'
           : '<div class="mc-ch-label">أضف اشتراك IPTV من زر «اشتراكات IPTV» وتطلع لك القناة الناقلة هنا.</div>');
-    return '<section class="match-card" aria-label="مباراة فريقك">'
-      + '<div class="mc-top"><span class="mc-comp">⚽ مباراة '+esc(favTeam.ar)
+    return '<section class="match-card" aria-label="مباراة '+esc(st.team.ar)+'">'
+      + '<div class="mc-top"><span class="mc-comp">⚽ مباراة '+esc(st.team.ar)
       + (ev.comp ? ' · '+esc(ev.comp) : '')+'</span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
       + '<span class="mc-when">'+esc(when)+' بتوقيت السعودية</span></div>'
       + '<div class="mc-teams"><span class="mc-team">'+esc(teamArName(ev.home))+'</span>'
       + '<span class="mc-vs">ضد</span>'
       + '<span class="mc-team">'+esc(teamArName(ev.away))+'</span></div>'
-      + '<div class="mc-count">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
+      + '<div class="mc-count" data-kickoff="'+ev.kickoff+'">'+esc(countdownArabic(ev.kickoff, now))+'</div>'
       + chHtml + '</section>';
   }
-  function refreshMatchChannels(){
-    if(!favTeam || !matchState.event){ matchState.channels = []; return; }
-    matchState.channels = matchChannels(matchState.event, realEntries, favTeam.terms);
-    render();
-    maybeEpgLookup();
+  function matchCardsHTML(){
+    var items = favTeams.map(function(t){ return stateFor(t); })
+      .filter(function(st){ return st.event; });
+    var sorted = sortMatchCards(items, Date.now(), 4);
+    if(!sorted.length) return "";
+    return '<div class="match-cards">' + sorted.map(matchCardHTMLFor).join("") + '</div>';
   }
-  function maybeEpgLookup(){
-    var ev = matchState.event;
-    if(!ev || !matchState.channels.length) return;
+  function matchCardHTML(){ return matchCardsHTML(); }
+  function refreshMatchChannels(){
+    favTeams.forEach(function(t){
+      var st = stateFor(t);
+      st.channels = st.event ? matchChannels(st.event, realEntries, t.terms) : [];
+    });
+    render();
+    favTeams.forEach(function(t){ maybeEpgLookup(stateFor(t)); });
+  }
+  function maybeEpgLookup(st){
+    var ev = st.event;
+    if(!ev || !st.channels.length) return;
     if(ev.kickoff - Date.now() > 24*3600000) return; /* EPG only near kickoff */
     var key = ev.id + ":" + realEntries.length;
-    if(matchState.epgDoneFor === key) return;
-    matchState.epgDoneFor = key;
-    /* provider EPG first: get_short_epg on candidate sports streams */
-    var cands = matchState.channels.filter(function(c){
+    if(st.epgDoneFor === key) return;
+    st.epgDoneFor = key;
+    var cands = st.channels.filter(function(c){
       return c.entry.streamId !== undefined && c.entry.kind === "live" &&
         subs[c.entry.subIdx] && subs[c.entry.subIdx].mode === "xtream";
     }).slice(0, 8);
@@ -2046,10 +2171,10 @@
         + encodeURIComponent(c.entry.streamId) + "&limit=12";
       fetchTextUa(url, "TiviMate/4.7.0", function(ok, payload){
         if(ok){
-          var hit = epgHitForEvent(parseShortEpg(payload), ev, favTeam.terms);
+          var hit = epgHitForEvent(parseShortEpg(payload), ev, st.team.terms);
           if(hit){
             c.epgTitle = hit.title; c.score += 100;
-            matchState.channels.sort(function(a,b){ return b.score-a.score; });
+            st.channels.sort(function(a,b){ return b.score-a.score; });
             render();
           }
         }
@@ -2058,14 +2183,20 @@
     })(0);
   }
   function showMatchBanner(){
-    var ev = matchState.event; if(!ev || !favTeam) return;
-    var diff = ev.kickoff - Date.now();
-    if(diff > 15*60000 || diff < -150*60000) return;
-    try{ if(sessionStorage.getItem("xconnBanner-"+ev.id)) return; }catch(e){}
+    var now = Date.now(), best = null;
+    favTeams.forEach(function(t){
+      var st = stateFor(t); if(!st.event) return;
+      var diff = st.event.kickoff - now;
+      if(diff > 15*60000 || diff < -150*60000) return;
+      try{ if(sessionStorage.getItem("xconnBanner-"+st.event.id)) return; }catch(e){}
+      if(!best || st.event.kickoff < best.event.kickoff) best = st;
+    });
+    if(!best) return;
+    var ev = best.event, diff = ev.kickoff - now;
     var banner = document.getElementById("matchBanner");
     document.getElementById("matchBannerText").textContent =
-      (diff <= 0 ? "🔴 مباراة " : "⚽ مباراة ") + favTeam.ar + " ضد "
-      + teamArName(ev.home === favTeam.en ? ev.away : ev.home)
+      (diff <= 0 ? "🔴 مباراة " : "⚽ مباراة ") + best.team.ar + " ضد "
+      + teamArName(ev.home === best.team.en ? ev.away : ev.home)
       + (diff <= 0 ? " جارية الآن" : " تبدأ قريبًا") + " — القناة الناقلة في الرئيسية";
     banner.hidden = false;
     document.getElementById("matchBannerClose").onclick = function(){
@@ -2073,26 +2204,24 @@
       try{ sessionStorage.setItem("xconnBanner-"+ev.id, "1"); }catch(e){}
     };
   }
-  function fetchFixtures(){
-    if(!favTeam || matchState.loading) return;
-    matchState.loading = true;
+  function fetchFixturesFor(team){
+    var st = stateFor(team);
+    if(st.loading) return;
+    st.loading = true;
     var API = "https://www.thesportsdb.com/api/v1/json/123/";
-    function done(){ matchState.loading = false; }
+    function done(){ st.loading = false; }
     function withId(id){
       fetchText(API + "eventsnext.php?id=" + encodeURIComponent(id), function(ok, payload){
         done();
-        if(!ok){ refreshMatchChannels(); showMatchBanner(); return; }
-        var ev = parseSportsDbEvent(payload);
-        if(ev){
-          matchState.event = ev;
-          try{ localStorage.setItem("xconnMatchCache",
-            JSON.stringify({teamEn:favTeam.en, event:ev, at:Date.now()})); }catch(e){}
+        if(ok){
+          var ev = parseSportsDbEvent(payload);
+          if(ev){ st.event = ev; st.epgDoneFor = ""; saveCache(); }
         }
         refreshMatchChannels(); showMatchBanner();
       });
     }
-    if(favTeam.id){ withId(favTeam.id); return; }
-    fetchText(API + "searchteams.php?t=" + encodeURIComponent(favTeam.en), function(ok, payload){
+    if(team.id){ withId(team.id); return; }
+    fetchText(API + "searchteams.php?t=" + encodeURIComponent(team.en), function(ok, payload){
       var id = "";
       if(ok){
         try{
@@ -2100,41 +2229,61 @@
           if(Array.isArray(teams) && teams.length) id = teams[0].idTeam || "";
         }catch(e){}
       }
-      if(id){
-        favTeam.id = id;
-        try{ localStorage.setItem("xconnFavTeam", JSON.stringify(favTeam)); }catch(e){}
-        withId(id);
-      } else { done(); refreshMatchChannels(); showMatchBanner(); }
+      if(id){ team.id = id; saveFavs(); withId(id); }
+      else { done(); refreshMatchChannels(); showMatchBanner(); }
     });
   }
+  function fetchAllFixtures(){ favTeams.forEach(fetchFixturesFor); }
 
-  /* team picker */
+  /* team picker: grouped by league, multi-toggle, focus preserved */
   var teamPanel = document.getElementById("teamPanel");
   var teamStatus = document.getElementById("teamStatus");
-  function renderTeamGrid(){
-    document.getElementById("teamGrid").innerHTML = TEAMS.map(function(t,i){
-      var sel = favTeam && favTeam.en === t.en;
-      return '<button type="button" class="team-opt" data-focusable data-team="'+i
-        +'" aria-selected="'+!!sel+'">'+esc(t.ar)+'<small>'+esc(t.en)+'</small></button>';
-    }).join("");
-    document.getElementById("teamBtn").textContent =
-      favTeam ? "⚽ " + favTeam.ar : "⚽ فريقي";
+  function teamOptHTML(t){
+    var sel = isFav(t.en);
+    return '<button type="button" class="team-opt" data-focusable data-team-en="'+esc(t.en)
+      +'" aria-selected="'+sel+'" aria-pressed="'+sel+'"><span class="tick">✓ </span>'
+      + esc(t.ar)+'<small>'+esc(t.en)+'</small></button>';
   }
-  function setFavTeam(team){
-    favTeam = team;
-    matchState.event = null; matchState.channels = []; matchState.epgDoneFor = "";
-    try{
-      if(team) localStorage.setItem("xconnFavTeam", JSON.stringify(team));
-      else { localStorage.removeItem("xconnFavTeam"); localStorage.removeItem("xconnMatchCache"); }
-    }catch(e){}
-    renderTeamGrid(); render();
-    if(team){
-      teamStatus.textContent = "تمام، فريقك " + team.ar + " — جارٍ جلب مباراته الجاية…";
-      fetchFixtures();
-    } else teamStatus.textContent = "أزلنا الفريق المفضل.";
+  function renderTeamGrid(keepFocusEn){
+    var html = groupTeamsByLeague().map(function(g){
+      var n = g.teams.filter(function(t){ return isFav(t.en); }).length;
+      return '<h3 class="team-league">'+esc(g.league.ar)
+        + (n ? '<span class="cnt">مختار '+n+'</span>' : '') + '</h3>'
+        + '<div class="team-grid">' + g.teams.map(teamOptHTML).join("") + '</div>';
+    }).join("");
+    var extra = favTeams.filter(function(t){
+      return !TEAMS.some(function(x){ return x.en === t.en; });
+    });
+    if(extra.length)
+      html += '<h3 class="team-league">⭐ فرق أضفتها بنفسك</h3><div class="team-grid">'
+        + extra.map(teamOptHTML).join("") + '</div>';
+    document.getElementById("teamGrid").innerHTML = html;
+    document.getElementById("teamBtn").textContent =
+      favTeams.length ? "⚽ فرقي (" + favTeams.length + ")" : "⚽ فرقي";
+    if(keepFocusEn){
+      var b = teamPanel.querySelector('[data-team-en="'+keepFocusEn.replace(/"/g,'\\"')+'"]');
+      if(b) b.focus({preventScroll:true});
+    }
+  }
+  function favStatusText(){
+    return favTeams.length
+      ? "فرقك: " + favTeams.map(function(t){ return t.ar; }).join("، ")
+        + " — بطاقات مبارياتهم في الرئيسية مرتبة بالأقرب."
+      : "ما اخترت أي فريق بعد — اختر فريق من كل دوري يعجبك.";
+  }
+  function toggleTeam(team){
+    var wasFav = isFav(team.en);
+    favTeams = toggleFavTeam(favTeams, team);
+    if(wasFav) delete matchStates[team.en];
+    saveFavs(); saveCache();
+    renderTeamGrid(team.en); render();
+    teamStatus.textContent = (wasFav ? "أزلنا " + team.ar + ". " : "أضفنا " + team.ar + ". ")
+      + favStatusText();
+    if(!wasFav) fetchFixturesFor(favTeams[favTeams.length-1]);
   }
   document.getElementById("teamBtn").addEventListener("click", function(){
     teamPanel.hidden = false; renderTeamGrid();
+    teamStatus.textContent = favStatusText();
     var sel = teamPanel.querySelector('[aria-selected="true"]') || teamPanel.querySelector(".team-opt");
     if(sel) sel.focus();
   });
@@ -2142,23 +2291,37 @@
     teamPanel.hidden = true; document.getElementById("teamBtn").focus();
   });
   document.getElementById("teamGrid").addEventListener("click", function(e){
-    var b = e.target.closest("[data-team]"); if(!b) return;
-    var t = TEAMS[+b.dataset.team];
-    setFavTeam({ar:t.ar, en:t.en, terms:t.terms.slice()});
+    var b = e.target.closest("[data-team-en]"); if(!b) return;
+    var en = b.dataset.teamEn;
+    var t = TEAMS.filter(function(x){ return x.en === en; })[0]
+      || favTeams.filter(function(x){ return x.en === en; })[0];
+    if(!t) return;
+    toggleTeam({ar:t.ar, en:t.en, terms:(t.terms||[t.en]).slice(), league:t.league||"", id:t.id||""});
   });
   document.getElementById("teamCustomSave").addEventListener("click", function(){
-    var v = document.getElementById("teamCustom").value.trim();
-    if(!v){ teamStatus.textContent = "اكتب اسم الفريق أول."; return; }
-    setFavTeam({ar:v, en:v, terms:[v]});
+    var input = document.getElementById("teamCustom");
+    var v = input.value.trim();
+    if(!v){ teamStatus.textContent = "اكتب اسم الفريق أول."; input.focus(); return; }
+    if(isFav(v)){ teamStatus.textContent = v + " موجود أصلًا في فرقك."; return; }
+    input.value = "";
+    toggleTeam({ar:v, en:v, terms:[v], league:"custom"});
+    input.focus();
   });
-  document.getElementById("teamRemove").addEventListener("click", function(){ setFavTeam(null); });
+  document.getElementById("teamRemove").addEventListener("click", function(){
+    favTeams = []; matchStates = {};
+    saveFavs(); saveCache();
+    renderTeamGrid(); render();
+    teamStatus.textContent = "أزلنا كل الفرق.";
+    var first = teamPanel.querySelector(".team-opt");
+    if(first) first.focus();
+  });
   renderTeamGrid();
-  if(favTeam){ refreshMatchChannels(); fetchFixtures(); }
+  if(favTeams.length){ refreshMatchChannels(); fetchAllFixtures(); }
   setInterval(function(){
-    if(!favTeam || !matchState.event) return;
-    var c = document.querySelector(".mc-count");
-    if(c) c.textContent = countdownArabic(matchState.event.kickoff, Date.now());
-    showMatchBanner();
+    document.querySelectorAll(".mc-count[data-kickoff]").forEach(function(c){
+      c.textContent = countdownArabic(+c.dataset.kickoff, Date.now());
+    });
+    if(favTeams.length) showMatchBanner();
   }, 60000);
 
   /* ---------------- clock ---------------- */
