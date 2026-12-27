@@ -40,6 +40,11 @@ import android.media.tv.TvView;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.FrameLayout;
+import org.json.JSONArray;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import android.os.Build;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -94,7 +99,7 @@ public class MainActivity extends Activity {
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(60000);
                             conn.setInstanceFollowRedirects(false);
-                            conn.setRequestProperty("User-Agent", "XconnSearch/0.3.2 (Android TV)");
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.4.0 (Android TV)");
                             conn.setRequestProperty("Accept-Encoding", "gzip");
                             int code = conn.getResponseCode();
                             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -221,6 +226,178 @@ public class MainActivity extends Activity {
             }
         }
 
+
+        @JavascriptInterface
+        public String appVersion() { return currentVersionName(); }
+
+        @JavascriptInterface
+        public boolean canInstallPackages() {
+            if (Build.VERSION.SDK_INT < 26) return true;
+            try { return getPackageManager().canRequestPackageInstalls(); }
+            catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void openInstallSettings() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName()));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                        Toast.makeText(MainActivity.this,
+                            "اسمح بتثبيت التطبيقات من Xconn Search مرة وحدة",
+                            Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        try {
+                            Intent i = new Intent(Settings.ACTION_SECURITY_SETTINGS);
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(i);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            });
+        }
+
+        /** Check Hassan's GitHub latest release; result via window.__xconnUpdateCb(json). */
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    JSONObject out = new JSONObject();
+                    try {
+                        String body = httpGetText(
+                            "https://api.github.com/repos/xcyberxconn-4k/xconn-search/releases/latest");
+                        JSONObject rel = new JSONObject(body);
+                        String tag = rel.optString("tag_name", "");
+                        String notes = rel.optString("body", "");
+                        String url = "", name = "";
+                        long size = 0;
+                        JSONArray assets = rel.optJSONArray("assets");
+                        if (assets != null) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject a = assets.getJSONObject(i);
+                                if ("XconnSearch-arm.apk".equals(a.optString("name"))) {
+                                    name = a.optString("name");
+                                    url = a.optString("browser_download_url", "");
+                                    size = a.optLong("size", 0);
+                                    break;
+                                }
+                            }
+                        }
+                        String current = currentVersionName();
+                        out.put("ok", true);
+                        out.put("current", current);
+                        out.put("latest", tag);
+                        out.put("newer", Versions.isNewer(tag, current));
+                        out.put("url", url);
+                        out.put("name", name);
+                        out.put("size", size);
+                        out.put("notes", notes.length() > 600 ? notes.substring(0, 600) : notes);
+                        out.put("canInstall", canInstallPackages());
+                    } catch (Exception e) {
+                        try {
+                            out.put("ok", false);
+                            out.put("current", currentVersionName());
+                            out.put("error", String.valueOf(e.getMessage()));
+                        } catch (Exception ignored) {}
+                    }
+                    final String payload = out.toString();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (webView == null) return;
+                            webView.evaluateJavascript(
+                                "window.__xconnUpdateCb && window.__xconnUpdateCb("
+                                + JSONObject.quote(payload) + ")", null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        /** Download the update APK (hard-locked to Hassan's repo) and open installer. */
+        @JavascriptInterface
+        public void downloadAndInstall(final String url) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (url == null || !url.startsWith(
+                                "https://github.com/xcyberxconn-4k/xconn-search/releases/download/")) {
+                            updateProgress(-1, "رابط التحديث غير موثوق");
+                            return;
+                        }
+                        if (!canInstallPackages()) {
+                            updateProgress(-2, "اسمح بتثبيت التطبيقات من Xconn Search أول");
+                            return;
+                        }
+                        File dir = new File(getExternalFilesDir(null), "updates");
+                        if (!dir.exists()) dir.mkdirs();
+                        File apk = new File(dir, "XconnSearch-arm.apk");
+                        String current = url;
+                        HttpURLConnection conn = null;
+                        for (int hop = 0; hop < 8; hop++) {
+                            conn = (HttpURLConnection) new URL(current).openConnection();
+                            conn.setConnectTimeout(20000);
+                            conn.setReadTimeout(60000);
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setRequestProperty("User-Agent", "XconnSearch/0.4.0 (Android TV)");
+                            int code = conn.getResponseCode();
+                            if (code == 301 || code == 302 || code == 303
+                                    || code == 307 || code == 308) {
+                                String loc = conn.getHeaderField("Location");
+                                conn.disconnect();
+                                if (loc == null) throw new Exception("HTTP " + code);
+                                current = new URL(new URL(current), loc).toString();
+                                continue;
+                            }
+                            if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                            long total = conn.getContentLength();
+                            InputStream in = conn.getInputStream();
+                            OutputStream os = new FileOutputStream(apk);
+                            byte[] buf = new byte[65536];
+                            long done = 0; int n; int lastPct = -1;
+                            while ((n = in.read(buf)) != -1) {
+                                os.write(buf, 0, n);
+                                done += n;
+                                if (total > 0) {
+                                    int pct = (int) (done * 100 / total);
+                                    if (pct != lastPct) { lastPct = pct; updateProgress(pct, ""); }
+                                }
+                            }
+                            os.flush(); os.close(); in.close();
+                            break;
+                        }
+                        if (conn != null) conn.disconnect();
+                        if (!apk.isFile() || apk.length() < 10000) {
+                            throw new Exception("ملف التحديث ناقص");
+                        }
+                        updateProgress(100, "اكتمل التنزيل، يفتح المثبّت…");
+                        final File finalApk = apk;
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY
+                                            + "/" + finalApk.getName());
+                                    Intent i = new Intent(Intent.ACTION_VIEW);
+                                    i.setDataAndType(uri,
+                                            "application/vnd.android.package-archive");
+                                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                            | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    startActivity(i);
+                                } catch (Exception e) {
+                                    Toast.makeText(MainActivity.this,
+                                        "تعذّر فتح مثبّت التحديث", Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        });
+                    } catch (Exception e) {
+                        updateProgress(-1, "فشل التحديث: " + e.getMessage());
+                    }
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void stopSetupServer() {
             if (setupServer != null) { setupServer.stop(); setupServer = null; }
@@ -228,6 +405,41 @@ public class MainActivity extends Activity {
     }
 
 
+
+
+    private String currentVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) { return "0.4.0-prototype"; }
+    }
+
+    private String httpGetText(String url) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(60000);
+        conn.setRequestProperty("User-Agent", "XconnSearch/0.4.0 (Android TV)");
+        conn.setRequestProperty("Accept", "application/vnd.github+json");
+        int code = conn.getResponseCode();
+        if (code < 200 || code >= 300) { conn.disconnect(); throw new Exception("HTTP " + code); }
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(conn.getInputStream(), "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        char[] buf = new char[16384]; int n;
+        while ((n = reader.read(buf)) != -1) sb.append(buf, 0, n);
+        reader.close(); conn.disconnect();
+        return sb.toString();
+    }
+
+    private void updateProgress(final int pct, final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (webView == null) return;
+                webView.evaluateJavascript(
+                    "window.__xconnUpdateProgress && window.__xconnUpdateProgress("
+                    + pct + "," + JSONObject.quote(msg == null ? "" : msg) + ")", null);
+            }
+        });
+    }
 
     private boolean isTuneServiceEnabled() {
         try {

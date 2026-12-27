@@ -427,6 +427,24 @@
   html[data-hatch-target="tv"] .chips{margin-top:8px}
   .sub-panel input{scroll-margin:120px}
   .phone-setup{margin-top:14px;background:#101013;border:2px dashed var(--yellow);border-radius:18px;padding:18px;text-align:center}
+
+  /* ---------- updater ---------- */
+  #updateBtn.has-update{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+  .upd-panel{position:fixed;z-index:70;top:84px;inset-inline:48px;max-width:860px;margin:0 auto;
+    background:var(--panel);border:1px solid rgba(255,196,0,.5);border-radius:22px;padding:22px;
+    text-align:right;box-shadow:0 24px 80px rgba(0,0,0,.65);max-height:calc(100vh - 120px);overflow-y:auto}
+  .upd-panel h2{margin:0 0 6px;font-size:26px;font-weight:900}
+  .upd-panel .upd-ver{color:var(--muted);line-height:1.9;font-size:16px}
+  .upd-panel .upd-ver b{color:var(--yellow)}
+  .upd-notes{white-space:pre-wrap;color:var(--muted);line-height:1.8;font-size:14.5px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin:14px 0;max-height:180px;overflow-y:auto}
+  .upd-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .upd-actions .btn.primary{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+  .upd-progress{height:16px;border-radius:999px;background:rgba(255,255,255,.08);
+    overflow:hidden;margin-top:16px;display:none}
+  .upd-progress>i{display:block;height:100%;width:0;background:var(--yellow);transition:width .2s}
+  .upd-status{margin-top:10px;color:var(--muted);font-weight:700;min-height:24px}
   .phone-setup .url{font-size:clamp(22px,3.4vw,38px);font-weight:900;direction:ltr;color:var(--yellow);word-break:break-all}
   .phone-setup .pin{font-size:clamp(34px,5vw,56px);font-weight:900;letter-spacing:14px;color:#fff}
   .phone-setup p{color:var(--muted);line-height:1.8;margin:8px 0}
@@ -444,9 +462,10 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.3.2 — تحويل قنوات الساتلايت + بيانات تجريبية</span>
+      <span class="badge proto">نموذج أولي v0.4.0 — تحديث من داخل التطبيق + بيانات تجريبية</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
+    <button type="button" class="btn" id="updateBtn" data-focusable>التحديثات</button>
     <button type="button" class="btn" id="tuneToggle" data-focusable>خدمة التحويل: …</button>
     <button type="button" class="btn" id="subToggle" data-focusable aria-expanded="false">اشتراكات IPTV</button>
     <div class="clock" aria-hidden="true">
@@ -454,6 +473,21 @@
       <div class="date" id="clockDate"></div>
     </div>
   </header>
+
+
+  <section class="upd-panel" id="updPanel" aria-label="تحديث التطبيق" hidden>
+    <h2>تحديث Xconn Search</h2>
+    <div class="upd-ver" id="updVer">الإصدار الحالي: …</div>
+    <div class="upd-notes" id="updNotes" hidden></div>
+    <div class="upd-progress" id="updProgress"><i id="updBar"></i></div>
+    <div class="upd-status" id="updStatus" role="status"></div>
+    <div class="upd-actions">
+      <button type="button" class="btn primary" id="updNow" data-focusable hidden>حدّث الآن</button>
+      <button type="button" class="btn" id="updCheck" data-focusable>فحص التحديثات</button>
+      <button type="button" class="btn" id="updPerm" data-focusable hidden>السماح بالتثبيت</button>
+      <button type="button" class="btn" id="updClose" data-focusable>إغلاق ✕</button>
+    </div>
+  </section>
 
   <section class="hero">
     <h1>اكتب الاسم مرة وحدة…<br>ويطلع لك في <span class="hl">كل المصادر</span></h1>
@@ -1298,6 +1332,102 @@
   });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshTuneStatus(); });
   refreshTuneStatus();
+
+  /* ---- in-app updater (Hassan's GitHub releases only) ---- */
+  var updPanel=document.getElementById("updPanel"), updBtn=document.getElementById("updateBtn"),
+      updVer=document.getElementById("updVer"), updNotes=document.getElementById("updNotes"),
+      updStatus=document.getElementById("updStatus"), updNow=document.getElementById("updNow"),
+      updCheck=document.getElementById("updCheck"), updPerm=document.getElementById("updPerm"),
+      updProgress=document.getElementById("updProgress"), updBar=document.getElementById("updBar");
+  var updInfo=null, updAutoChecked=false;
+  function updCurrent(){
+    try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
+    return "0.4.0-prototype";
+  }
+  function showUpd(open){
+    updPanel.hidden=!open;
+    if(open){ (updInfo && updInfo.newer ? updNow : updCheck).focus(); }
+    else updBtn.focus();
+  }
+  function renderUpd(){
+    var cur=updCurrent();
+    if(!updInfo){ updVer.innerHTML="الإصدار الحالي: <b>"+esc(cur)+"</b>"; return; }
+    if(updInfo.ok===false){
+      updVer.innerHTML="الإصدار الحالي: <b>"+esc(cur)+"</b>";
+      updStatus.textContent="تعذّر فحص التحديثات — تأكد من الإنترنت وحاول مرة ثانية.";
+      updNow.hidden=true; return;
+    }
+    updVer.innerHTML="الإصدار الحالي: <b>"+esc(updInfo.current||cur)+"</b> · أحدث إصدار: <b>"
+      +esc(updInfo.latest||"—")+"</b>"
+      +(updInfo.size?" · الحجم: "+Math.max(1,Math.round(updInfo.size/1024))+" كيلوبايت":"");
+    if(updInfo.notes){ updNotes.textContent=updInfo.notes; updNotes.hidden=false; }
+    else updNotes.hidden=true;
+    if(updInfo.newer && updInfo.url){
+      updNow.hidden=false;
+      updBtn.classList.add("has-update");
+      updBtn.textContent="يوجد تحديث ⬆";
+      updStatus.textContent = updInfo.canInstall===false
+        ? "فيه تحديث جديد — اسمح بالتثبيت من Xconn Search مرة وحدة ثم اضغط حدّث الآن."
+        : "فيه تحديث جديد جاهز.";
+      updPerm.hidden = updInfo.canInstall!==false;
+    }else{
+      updNow.hidden=true; updPerm.hidden=true;
+      updBtn.classList.remove("has-update"); updBtn.textContent="التحديثات";
+      updStatus.textContent="أنت على أحدث إصدار ✓";
+    }
+  }
+  window.__xconnUpdateCb=function(json){
+    try{ updInfo=JSON.parse(json); }catch(e){ updInfo={ok:false}; }
+    renderUpd();
+    if(updInfo && updInfo.newer && updPanel.hidden && !updAutoChecked){ showUpd(true); }
+    updAutoChecked=true;
+  };
+  window.__xconnUpdateProgress=function(pct,msg){
+    if(pct===-2){ updPerm.hidden=false; updStatus.textContent=msg; updProgress.style.display="none"; return; }
+    if(pct<0){ updStatus.textContent=msg||"فشل التحديث"; updProgress.style.display="none"; updNow.disabled=false; return; }
+    updProgress.style.display="block";
+    updBar.style.width=pct+"%";
+    updStatus.textContent = pct>=100 ? (msg||"اكتمل التنزيل") : ("جاري تنزيل التحديث… "+pct+"٪");
+    if(pct>=100) updNow.disabled=false;
+  };
+  function checkUpdates(manual){
+    updStatus.textContent="جاري فحص التحديثات…";
+    if(window.XconnNative && XconnNative.checkUpdate){ XconnNative.checkUpdate(); return; }
+    /* browser fallback */
+    fetch("https://api.github.com/repos/xcyberxconn-4k/xconn-search/releases/latest")
+      .then(function(r){return r.json();})
+      .then(function(rel){
+        var asset=(rel.assets||[]).filter(function(a){return a.name==="XconnSearch-arm.apk";})[0]||{};
+        var cur=updCurrent();
+        function seg(v){return String(v||"").replace(/^v/,"").split("-")[0].split(".").map(Number);}
+        var a=seg(rel.tag_name),b=seg(cur),newer=false;
+        for(var i=0;i<Math.max(a.length,b.length);i++){ if((a[i]||0)!==(b[i]||0)){newer=(a[i]||0)>(b[i]||0);break;} }
+        window.__xconnUpdateCb(JSON.stringify({ok:true,current:cur,latest:rel.tag_name,
+          newer:newer,url:asset.browser_download_url||"",size:asset.size||0,
+          notes:(rel.body||"").slice(0,600),canInstall:true}));
+      })
+      .catch(function(){ window.__xconnUpdateCb(JSON.stringify({ok:false})); });
+  }
+  updBtn.addEventListener("click",function(){ showUpd(true); renderUpd(); checkUpdates(true); });
+  updCheck.addEventListener("click",function(){ checkUpdates(true); });
+  document.getElementById("updClose").addEventListener("click",function(){ showUpd(false); });
+  updPerm.addEventListener("click",function(){
+    if(window.XconnNative && XconnNative.openInstallSettings) XconnNative.openInstallSettings();
+  });
+  updNow.addEventListener("click",function(){
+    if(!updInfo || !updInfo.url) return;
+    updNow.disabled=true;
+    updProgress.style.display="block"; updBar.style.width="0%";
+    updStatus.textContent="جاري تنزيل التحديث…";
+    if(window.XconnNative && XconnNative.downloadAndInstall){
+      XconnNative.downloadAndInstall(updInfo.url);
+    }else{
+      window.open(updInfo.url,"_blank"); updNow.disabled=false;
+      updStatus.textContent="فتحنا رابط التنزيل في المتصفح.";
+    }
+  });
+  renderUpd();
+  setTimeout(function(){ checkUpdates(false); }, 2500);
   document.getElementById("subClose").addEventListener("click", function(){ setSubPanel(false); });
 
   /* ---------------- clock ---------------- */

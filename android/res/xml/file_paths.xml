@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Served by ApkProvider (custom FileProvider equivalent, no AndroidX):
+     only *.apk files inside these app-private dirs are exposed. -->
+<paths>
+    <external-files-path name="updates" path="updates/" />
+    <cache-path name="cache_updates" path="updates/" />
+</paths>
