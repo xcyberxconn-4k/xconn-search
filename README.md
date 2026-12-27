@@ -27,6 +27,14 @@
 
 
 
+### v0.6.4 — بطاقات مباريات الرئيسية بعمودين
+
+بطاقات مباريات الفرق المفضلة في الصفحة الرئيسية كانت ضخمة ومكدسة فوق بعضها وبأزرار قنوات كثيرة، فالتنقّل فيها بالريموت مزعج. v0.6.4: البطاقات شبكة عمودين جنب بعض (عمود واحد على الشاشات الضيقة)، مضغوطة بخطوط وحشو أصغر وزر «ضد» أصغر، وبحد أقصى زرّي قناة في البطاقة. أضيفت أسماء عربية لفرق منافسة ما كانت في القائمة (إيفرتون، كريستال بالاس وغيرها من الدوريات الكبرى والسعودي)، مع عزل اتجاه النص (bdi) لأسماء الفرق والبطولة والقنوات حتى ما تتداخل العربي والإنجليزي. والنص اللي ما يكفيه مكانه (اسم فريق أو قناة أو عنوان بطاقة) يصير سطر واحد يتحرك ببطء مثل الشريط المتحرك حتى تقرأ الجزء المقطوع بدل ما ينكسر سطرين، ويتحرك أسرع عند التركيز عليه بالريموت، ومع تقليل الحركة يرجع نقاط حذف.
+
+### v0.6.4 — two-column home match cards
+
+Favorite-team match cards on the home page were huge, stacked, and crowded with channel buttons, making remote navigation ugly. v0.6.4: cards are a compact two-column grid side by side (one column on narrow screens) with smaller fonts/padding and a smaller «ضد» badge, and at most two channel buttons per card. Arabic names were added for opponent teams not in the picker (Everton, Crystal Palace, and others across the big leagues and Saudi), with bidi isolation (bdi) on team, competition, and channel names so Arabic and English never overlap. Text that does not fit its box (team name, channel, or card title) stays on one line and scrolls slowly like a marquee so the cut-off part can be read instead of wrapping to two lines; it scrolls faster on remote focus/hover, and falls back to ellipsis with reduced motion.
+
 ### v0.6.3 — لوحة فرقي بعرض كامل
 
 شكل لوحة «فرقي» كان مكسور: الفرق محصورة في عمودين ضيقين وباقي الشاشة فاضي وعناوين الدوريات مزاحة — السبب إن حاوية الفرق نفسها كانت شبكة، فصارت عناوين الدوريات والشبكات الداخلية عناصر فيها. v0.6.3: اللوحة بعرض الشاشة كامل، كل دوري قسم بعرض كامل عنوانه واضح وتحته شبكة فرق ٤ أعمدة بأزرار مضغوطة، وتمرير التركيز داخل اللوحة فقط بأقل حركة بدون قفزات. نفس الإصلاح على لوحات مباريات اليوم (عمودان) والاشتراكات والتحديثات: عرض كامل وفتح بدون قفزة تمرير.

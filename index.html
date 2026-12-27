@@ -583,6 +583,41 @@
   @media(max-width:900px){.team-search-results{grid-template-columns:1fr}}
   .team-opt,.team-result,.today-match .mc-ch,.upd-actions .btn,
   .team-custom input,.team-custom .btn{scroll-margin:96px 0 28px}
+  /* ---------- v0.6.4 home match cards: two compact columns ---------- */
+  .match-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px;width:100%}
+  @media(max-width:900px){.match-cards{grid-template-columns:1fr}}
+  .match-cards .match-card{margin:0;padding:14px 16px;border-radius:18px;min-width:0}
+  .match-card .mc-top{gap:7px}
+  .match-card .mc-comp{font-size:13.5px;min-width:0}
+  .match-card .mc-when{font-size:13px}
+  .match-card .mc-teams{gap:10px;margin:9px 0 3px}
+  .match-card .mc-team{font-size:clamp(17px,2.1vw,23px);line-height:1.25;min-width:0;overflow-wrap:anywhere}
+  .match-card .mc-vs{width:40px;height:40px;font-size:13.5px}
+  .match-card .mc-count{font-size:15px}
+  .match-card .mc-ch-label{font-size:13px;margin:10px 0 7px}
+  .match-card .mc-chs{gap:8px}
+  .match-card .mc-ch{flex:1 1 150px;min-width:0;min-height:42px;padding:8px 12px;font-size:14px;border-radius:12px}
+  .match-card .mc-ch bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mc-comp bdi,.mc-when bdi{unicode-bidi:isolate}
+  /* v0.6.4 marquee: single line, scrolls when text does not fit its box */
+  .mq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mq-inner{display:inline-block;white-space:nowrap;max-width:none;will-change:transform}
+  .mq.is-overflow{text-overflow:clip}
+  .mq.is-overflow .mq-inner{animation:mqScroll var(--mq-dur,9s) ease-in-out 1.2s infinite alternate}
+  .card:focus .mq.is-overflow .mq-inner,.card:hover .mq.is-overflow .mq-inner,
+  .mc-ch:focus.is-overflow .mq-inner,.mc-ch:hover.is-overflow .mq-inner,
+  .today-match:focus-within .mq.is-overflow .mq-inner,.today-match:hover .mq.is-overflow .mq-inner,
+  .match-card:focus-within .mq.is-overflow .mq-inner,.match-card:hover .mq.is-overflow .mq-inner{
+    animation-duration:calc(var(--mq-dur,9s) * .55)}
+  @keyframes mqScroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mq-shift,0px))}}
+  .card-title.mq{display:block;min-width:0}
+  .mc-team.mq{min-width:0}
+  .mc-ch.mq{overflow:hidden;flex-wrap:nowrap}
+  .mc-ch.mq .mq-inner{flex:none;width:max-content;overflow:visible;text-overflow:clip}
+  @media(prefers-reduced-motion:reduce){
+    .mq.is-overflow .mq-inner{animation:none;transform:none;max-width:100%;
+      overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  }
   /* v0.6.2 device gate */
   .device-lock{position:fixed;inset:0;z-index:9999;background:#050508;color:#fff;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -605,7 +640,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.6.3 — لوحة فرقي بعرض كامل + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.6.4 — بطاقات مباريات بعمودين + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1074,6 +1109,49 @@
     });
     return parts.join("");
   }
+  /* v0.6.4 marquee setup: tag overflowing single-line text so CSS scrolls it */
+  function setupMarquees(root){
+    try{
+      var scope = root || document;
+      var nodes = scope.querySelectorAll(".mc-team,.mc-ch,.card-title");
+      nodes.forEach(function(el){
+        var inner = el.querySelector("bdi") || el.querySelector(".mq-inner");
+        if(!inner){
+          inner = document.createElement("span");
+          inner.textContent = el.textContent;
+          el.textContent = ""; el.appendChild(inner);
+        }
+        el.classList.add("mq"); inner.classList.add("mq-inner");
+        inner.style.animation = "none"; /* measure untransformed */
+        var avail = el.clientWidth;
+        if(el.classList.contains("mc-ch")){
+          var cs = getComputedStyle(el);
+          avail -= parseFloat(cs.paddingLeft||0) + parseFloat(cs.paddingRight||0);
+          Array.prototype.forEach.call(el.children, function(ch){
+            if(ch !== inner) avail -= ch.getBoundingClientRect().width + 8;
+          });
+        }
+        var overflow = Math.ceil(inner.scrollWidth - avail);
+        inner.style.animation = "";
+        if(overflow > 4 && avail > 20){
+          var rtl = /[\u0600-\u06FF]/.test(inner.textContent || "");
+          el.classList.add("is-overflow");
+          el.style.setProperty("--mq-shift", (rtl ? overflow + 10 : -(overflow + 10)) + "px");
+          el.style.setProperty("--mq-dur", Math.max(5, Math.min(16, 4 + overflow / 22)) + "s");
+          el.title = inner.textContent.trim();
+        }else{
+          el.classList.remove("is-overflow");
+          el.style.removeProperty("--mq-shift");
+          el.style.removeProperty("--mq-dur");
+        }
+      });
+    }catch(e){}
+  }
+  var mqResizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(mqResizeTimer);
+    mqResizeTimer = setTimeout(function(){ setupMarquees(document); }, 250);
+  });
   function render(){
     var ae = document.activeElement;
     var keepSel = (ae && ae !== document.body && (tabsEl.contains(ae) || resultsEl.contains(ae)))
@@ -1126,6 +1204,7 @@
       if(again) again.focus({preventScroll:true});
     }
     clearBtn.hidden = !q;
+    requestAnimationFrame(function(){ setupMarquees(resultsEl); });
     document.querySelectorAll("#chips .chip").forEach(function(c){
       c.classList.toggle("active", norm(c.dataset.q) === norm(q) && !!q);
     });
@@ -2072,7 +2151,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.6.3-prototype";
+    return "0.6.4-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
@@ -2448,7 +2527,30 @@
     }
     return String(q||"").trim();
   }
+  /* v0.6.4 Arabic names for opponents not in the picker (Everton, Crystal Palace…) */
+  var AR_TEAM_NAMES = {
+    "Everton":"إيفرتون","Crystal Palace":"كريستال بالاس","Aston Villa":"أستون فيلا",
+    "West Ham United":"وست هام","Brighton & Hove Albion":"برايتون","Brighton":"برايتون",
+    "Fulham":"فولهام","Brentford":"برينتفورد","Wolverhampton Wanderers":"وولفرهامبتون",
+    "Wolves":"وولفرهامبتون","Bournemouth":"بورنموث","Nottingham Forest":"نوتنغهام فورست",
+    "Leicester City":"ليستر سيتي","Ipswich Town":"إبسويتش تاون","Southampton":"ساوثهامبتون",
+    "Leeds United":"ليدز يونايتد","Burnley":"بيرنلي","Sunderland":"سندرلاند",
+    "Real Sociedad":"ريال سوسيداد","Real Betis":"ريال بيتيس","Villarreal":"فياريال",
+    "Girona":"جيرونا","Osasuna":"أوساسونا","Getafe":"خيتافي","Celta Vigo":"سيلتا فيغو",
+    "Rayo Vallecano":"رايو فايكانو","Mallorca":"مايوركا","Espanyol":"إسبانيول",
+    "Fiorentina":"فيورنتينا","Bologna":"بولونيا","Torino":"تورينو","Udinese":"أودينيزي",
+    "Genoa":"جنوى","Como":"كومو","Cagliari":"كالياري","Parma":"بارما",
+    "Eintracht Frankfurt":"آينتراخت فرانكفورت","Wolfsburg":"فولفسبورغ",
+    "Borussia Monchengladbach":"بوروسيا مونشنغلادباخ","Werder Bremen":"فيردر بريمن",
+    "Mainz":"ماينز","Freiburg":"فرايبورغ","Hoffenheim":"هوفنهايم","Augsburg":"أوغسبورغ",
+    "Nice":"نيس","Lens":"لانس","Rennes":"رين","Nantes":"نانت","Toulouse":"تولوز",
+    "Al-Fayha":"الفيحاء","Al-Okhdood":"الأخدود","Al-Raed":"الرائد","Al-Wehda":"الوحدة",
+    "Al-Khaleej":"الخليج","Al-Riyadh":"الرياض","Al-Fateh":"الفتح","Damac":"ضمك",
+    "Al-Orobah":"العروبة","Al-Kholood":"الخلود","Neom":"نيوم","Al-Najma":"النجمة",
+    "Al-Hazem":"الحزم","Al-Qadisiyah":"القادسية"
+  };
   function knownArabicFor(en, fallback){
+    if(AR_TEAM_NAMES[en]) return AR_TEAM_NAMES[en];
     for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].ar;
     return fallback || en;
   }
@@ -2527,6 +2629,7 @@
   function isFav(en){ return favTeams.some(function(t){ return t.en === en; }); }
 
   function teamArName(en){
+    if(typeof AR_TEAM_NAMES !== "undefined" && AR_TEAM_NAMES[en]) return AR_TEAM_NAMES[en];
     for(var i=0;i<TEAMS.length;i++) if(TEAMS[i].en === en) return TEAMS[i].ar;
     for(var j=0;j<favTeams.length;j++) if(favTeams[j].en === en) return favTeams[j].ar;
     return en;
@@ -2537,7 +2640,7 @@
     var when = new Date(ev.kickoff).toLocaleString("ar-SA-u-ca-gregory",
       {timeZone:"Asia/Riyadh", weekday:"long", day:"numeric", month:"long",
        hour:"numeric", minute:"2-digit"});
-    var chs = st.channels;
+    var chs = st.channels.slice(0, 2); /* v0.6.4: max 2 channel buttons per home card */
     var chHtml = chs.length
       ? '<div class="mc-ch-label">القناة الناقلة من اشتراكك — اضغط وتشتغل:</div><div class="mc-chs">'
         + chs.map(function(c){
@@ -2552,9 +2655,9 @@
           : '<div class="mc-ch-label">أضف اشتراك IPTV من زر «اشتراكات IPTV» وتطلع لك القناة الناقلة هنا.</div>');
     return '<section class="match-card" aria-label="مباراة '+esc(st.team.ar)+'">'
       + '<div class="mc-top"><span class="mc-comp">⚽ مباراة '+esc(st.team.ar)
-      + (ev.comp ? ' · '+esc(ev.comp) : '')+'</span>'
+      + (ev.comp ? ' · <bdi dir="auto">'+esc(ev.comp)+'</bdi>' : '')+'</span>'
       + (live ? '<span class="b live">مباشر</span>' : '')
-      + '<span class="mc-when">'+esc(when)+' بتوقيت السعودية</span></div>'
+      + '<span class="mc-when"><bdi dir="auto">'+esc(when)+'</bdi> بتوقيت السعودية</span></div>'
       + '<div class="mc-teams"><span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.home))+'</bdi></span>'
       + '<span class="mc-vs">ضد</span>'
       + '<span class="mc-team"><bdi dir="auto">'+esc(teamArName(ev.away))+'</bdi></span></div>'
@@ -2863,6 +2966,7 @@
     todayList.innerHTML = sorted.length ? sorted.map(todayMatchHTML).join("")
       : '<div class="today-empty">ما فيه مباريات اليوم في الدوريات اللي نتابعها (السعودي، الإنجليزي، الإسباني، الإيطالي، الألماني، الفرنسي، أبطال أوروبا وآسيا) — أو الجدول ما تحمّل بعد، اضغط «تحديث الجدول».</div>';
     if(activeId){ var b=document.getElementById(activeId); if(b) b.focus({preventScroll:true}); }
+    requestAnimationFrame(function(){ setupMarquees(todayList); });
   }
   function fetchToday(force){
     if(todayLoading) return;
