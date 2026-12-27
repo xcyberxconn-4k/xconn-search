@@ -578,14 +578,14 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .team-opt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .today-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
-  @media(max-width:900px){.today-list{grid-template-columns:1fr}}
+  @media(max-width:620px){.today-list{grid-template-columns:1fr}}
   .team-search-results{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   @media(max-width:900px){.team-search-results{grid-template-columns:1fr}}
   .team-opt,.team-result,.today-match .mc-ch,.upd-actions .btn,
   .team-custom input,.team-custom .btn{scroll-margin:96px 0 28px}
   /* ---------- v0.6.4 home match cards: two compact columns ---------- */
   .match-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px;width:100%}
-  @media(max-width:900px){.match-cards{grid-template-columns:1fr}}
+  @media(max-width:620px){.match-cards{grid-template-columns:1fr}}
   .match-cards .match-card{margin:0;padding:14px 16px;border-radius:18px;min-width:0}
   .match-card .mc-top{gap:7px}
   .match-card .mc-comp{font-size:13.5px;min-width:0}
@@ -626,6 +626,26 @@
   .device-lock .dl-brand .x{color:var(--yellow)}
   .device-lock h1{font-size:34px;margin:0;line-height:1.6}
   .device-lock p{font-size:22px;color:var(--muted);margin:0;line-height:1.8}
+  /* v0.6.5 TV match cards: Hassan TV WebView viewport is <=900px CSS width,
+     so the old max-width:900px breakpoint collapsed home cards to one huge
+     column. In TV mode force two compact columns regardless of width. */
+  html[data-hatch-target="tv"] .match-cards{
+    display:grid !important;grid-template-columns:1fr 1fr !important;
+    gap:10px !important;width:100% !important}
+  html[data-hatch-target="tv"] .match-cards .match-card{
+    margin:0 !important;padding:10px 12px !important;border-radius:16px;min-width:0}
+  html[data-hatch-target="tv"] .match-card .mc-teams{gap:8px;margin:6px 0 2px}
+  html[data-hatch-target="tv"] .match-card .mc-team{font-size:clamp(15px,2vw,20px)}
+  html[data-hatch-target="tv"] .match-card .mc-vs{width:34px;height:34px;font-size:12px}
+  html[data-hatch-target="tv"] .match-card .mc-count{font-size:13.5px}
+  html[data-hatch-target="tv"] .match-card .mc-comp{font-size:12.5px}
+  html[data-hatch-target="tv"] .match-card .mc-when{font-size:12px}
+  html[data-hatch-target="tv"] .match-card .mc-ch-label{margin:7px 0 5px;font-size:12px}
+  html[data-hatch-target="tv"] .match-card .mc-ch{min-height:38px;padding:6px 10px;font-size:13px}
+  html[data-hatch-target="tv"] .today-list{
+    display:grid !important;grid-template-columns:1fr 1fr !important;
+    gap:10px !important;width:100% !important}
+  html[data-hatch-target="tv"] .today-match{padding:8px 12px;min-width:0}
 </style>
 </head>
 <body>
@@ -640,7 +660,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.6.4 — بطاقات مباريات بعمودين + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.6.5 — بطاقات مباريات بعمودين على التلفزيون + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -2151,7 +2171,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.6.4-prototype";
+    return "0.6.5-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
