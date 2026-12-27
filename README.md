@@ -27,6 +27,14 @@
 
 
 
+### v0.8.1 — تلميع التصميم الذهبي
+
+من فيديو حسن بعد التصميم الجديد: اسم المنصة كان يتكرر في البطاقة (TOD TOD / Shahid Shahid) فصار الاسم مرة وحدة، وشريط البحث السفلي صار سطرًا واحدًا بدون تكرار أو كسر، وترويسة بطاقة المباراة (البطولة والتاريخ) سطر واحد بنقاط حذف بدون تداخل أو قصّ غريب، والنص المتحرك صار يتحرك فقط على زر القناة الناقلة المركّز عليه ومقصوصًا داخله (أسماء الفرق وعناوين البطاقات ثابتة)، وصفوف البوسترات صار ارتفاع بطاقاتها ثابتًا والتركيز إطار ذهبي فقط بدون قفزة عمودية.
+
+### v0.8.1 — gold design polish
+
+From Hassan's video after the redesign: platform cards duplicated the name (TOD TOD / Shahid Shahid) — now the name shows once; the bottom search bar is a single line with no duplication/wrap; the match-card header (competition/date) is one ellipsized line with no overlap; marquee text scrolls only on the focused broadcasting-channel button, clipped inside it (team names and card titles stay static); poster-row cards have a fixed height and focus is a gold ring only, with no vertical jump.
+
 ### v0.8.0 — تصميم جديد كامل (الذهبي السينمائي)
 
 اعتمد حسن تصميمًا جديدًا («جميل جدًا») وبُنيت الواجهة عليه: خلفية داكنة سينمائية بلمسة ذهبية، ترويسة نحيفة (شعار XCONN SEARCH وأزرار حبوب: مباريات اليوم، فرقي، التحديثات، اشتراكات، والساعة)، بطاقتا مباراة متساويتان بأسلوب الملعب (اسم الفريقين وVS ذهبي والعدّاد وزر القناة الناقلة الذهبي)، تبويبات نظيفة محاذاة لليمين، وصفوف بوسترات أفقية لكل قسم (قنوات ساتلايت، IPTV، XconnTube، منصات البث) تتمرر بالريموت أفقيًا وعموديًا، وشريط بحث سفلي واحد «ابحث في كل المصادر» مع اختصارات (قنوات، أفلام، مباريات) وبحث صوتي. كل الميزات كما هي: الاشتراكات، فرقي، مباريات اليوم، التحديث داخل التطبيق، قفل Xconn/Aceconn، خط الثمانية، تنقّل الريموت الكامل، وكيبورد النظام بزر العدسة. التصميم المعتمد في `assets/design_v2.png`.

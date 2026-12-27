@@ -846,6 +846,44 @@
   html[data-hatch-target="tv"] .search-bar{padding:4px 6px}
   html[data-hatch-target="tv"] #q{font-size:19px}
 
+
+  /* ---------- v0.8.1 polish (Hassan video) ----------
+     Single platform name, one-line bottom search, match-card header
+     never overlaps, marquee only on the focused channel button
+     clipped inside it, stable poster-row height (no focus jump). */
+  .search-bar{flex-wrap:nowrap;overflow:hidden}
+  .search-bar .search-shell{flex:1 1 auto;min-width:0}
+  .search-bar .search-box{flex-wrap:nowrap;min-width:0}
+  .search-bar #q{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.25;height:1.35em}
+  .search-bar .quick-chips{flex-wrap:nowrap}
+  .search-bar .quick-chip{white-space:nowrap}
+  /* match card: header one line, teams/count/labels clipped cleanly */
+  .match-card .mc-top{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+  .match-card .mc-comp{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .match-card .mc-when{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:end}
+  .match-card .mc-teams{min-width:0}
+  .match-card .mc-team{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .match-card .mc-vs{flex:none}
+  .match-card .mc-count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .match-card .mc-ch-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .match-card .mc-ch{overflow:hidden !important}
+  .match-card .mc-ch bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* marquee: ONLY the focused channel button; team/card titles static */
+  .card:focus .mq.is-overflow .mq-inner,
+  .today-match:focus-within .mq.is-overflow .mq-inner,
+  .match-card:focus-within .mq.is-overflow .mq-inner{animation:none !important;transform:none !important;max-width:100%}
+  .match-card .mc-ch:focus.is-overflow .mq-inner{
+    max-width:none;overflow:visible;text-overflow:clip;
+    animation:mqScroll var(--mq-dur,14s) ease-in-out .7s infinite alternate}
+  @media(prefers-reduced-motion:reduce){
+    .match-card .mc-ch:focus.is-overflow .mq-inner{animation:none !important;max-width:100%}}
+  /* poster rows: fixed card height, focus = ring only (no lift/jump) */
+  #results .grid{align-items:stretch}
+  #results .grid .card{height:238px;box-sizing:border-box;overflow:hidden}
+  #results .card:focus{transform:none !important}
+  #results .plat-card .plat-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+  #results .plat-query{white-space:normal}
 </style>
 </head>
 <body>
@@ -860,7 +898,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.8.0 — تصميم جديد ذهبي + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.8.1 — تلميع التصميم الذهبي + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1299,7 +1337,6 @@
     return '<button type="button" class="card plat-card" data-focusable data-open="'+esc(p.name)+'" data-src="plat" data-plat="'+esc(p.name)+'" data-h="150" data-sub="'+(q ? 'يفتح التطبيق على بحث «'+esc(q)+'»' : 'يفتح التطبيق')+'">'
       + '<span class="plat-logo" style="--brand:'+p.color+'">'+esc(p.name)+'</span>'
       + '<span class="plat-main">'
-      +   '<span class="plat-name">'+esc(p.name)+' <span style="color:var(--faint);font-size:15px">'+esc(p.ar)+'</span></span>'
       +   '<span class="plat-query">'+line+'</span>'
       +   '<span class="badges"><span class="b src-plat">منصة بث</span><span class="b">بحث داخل التطبيق</span></span>'
       +   '<span class="action">'+EXT+'فتح في التطبيق</span>'
@@ -1321,7 +1358,7 @@
   function setupMarquees(root){
     try{
       var scope = root || document;
-      var nodes = scope.querySelectorAll(".mc-team,.mc-ch,.card-title");
+      var nodes = scope.querySelectorAll(".mc-ch"); /* v0.8.1: marquee only on channel buttons */
       nodes.forEach(function(el){
         var inner = el.querySelector("bdi") || el.querySelector(".mq-inner");
         if(!inner){
@@ -2375,7 +2412,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.8.0-prototype";
+    return "0.8.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;
