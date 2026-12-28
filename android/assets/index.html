@@ -1101,7 +1101,7 @@
     </div>
     <div class="top-spacer"></div>
     <div class="head-badges">
-      <span class="badge proto">نموذج أولي v0.9.0 — نتائج مباشرة لفريقك + البحث ما يفتح مباريات اليوم: الكيبورد فقط + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
+      <span class="badge proto">نموذج أولي v0.9.1 — كيبورد بحث مصمم داخل التطبيق مثل نور القرآن (عربي/إنجليزي) + نتائج مباشرة لفريقك + تنقّل بالبطاقات: OK للدخول ورجوع للخروج + خط الثمانية + خاص بأجهزة Xconn و Aceconn</span>
       <span class="badge nodev">بدون خيارات مطوّر · بدون ADB</span>
     </div>
     <button type="button" class="btn" id="todayBtn" data-focusable>📅 مباريات اليوم</button>
@@ -1981,6 +1981,7 @@
   });
   /* Android Back (native calls this): close topmost UI, else let app exit */
   window.__xconnBack = function(){
+    if(typeof kbOpen !== "undefined" && kbOpen){ hideFallbackKb(); qInput.focus(); return true; }
     if(enteredCard){ exitCard(); return true; }
     if(editingField){ stopEditing(true); return true; }
     var banner = document.getElementById("matchBanner");
@@ -2199,31 +2200,21 @@
     var sp = document.getElementById("subPanel");
     if(sp && document.documentElement.dataset.hatchTarget === "tv") sp.hidden = true;
     invalidateNavCache();
-    /* v0.8.6: exact v0.8.4 opening order (proven on device): editable
-       BEFORE plain focus, then forced IME. No layout lock, no
-       preventScroll before the keyboard is up. */
-    var vh0 = window.innerHeight;
-    imePendingH = vh0;
-    var token = ++searchOpenToken;
-    qInput.readOnly = false;
-    if(document.activeElement === qInput) qInput.blur();
-    qInput.focus();
-    startEditing(qInput);
-    try{ qInput.setSelectionRange(qInput.value.length, qInput.value.length); }catch(e){}
-    setTimeout(function(){ if(token === searchOpenToken && editingField === qInput && !kbOpen) nativeKeyboard(true); }, 300);
-    setTimeout(function(){ if(token === searchOpenToken && editingField === qInput && !kbOpen) nativeKeyboard(true); }, 700);
-    /* guaranteed fallback: if the system IME has not shrunk the
-       viewport within 800ms, the built-in Arabic keyboard MUST show */
-    setTimeout(function(){
-      if(token === searchOpenToken && editingField === qInput && !kbOpen &&
-         window.innerHeight > vh0 - 80) showFallbackKb();
-    }, 800);
+    /* v0.9.1 (Hassan): designed in-app keyboard like Noor Al-Qur'an is
+       the PRIMARY search keyboard - no Gboard/system IME for search.
+       System IME stays only for subscription/team form fields. */
+    ++searchOpenToken;
+    qInput.readOnly = true;
+    nativeKeyboard(false);
+    showFallbackKb();
   }
   /* v0.8.4 built-in fallback keyboard (only if system IME fails) */
   var kbOpen = false;
+  var kbLang = "ar";
   function buildFallbackKb(){
-    var rows = ["١٢٣٤٥٦٧٨٩٠","ضصثقفغعهخحجد","شسيبلاتنمكط","ئءؤرلاىةوزظ",
-                "abcdefghijklmnopqrstuvwxyz"];
+    var rows = kbLang === "ar"
+      ? ["١٢٣٤٥٦٧٨٩٠","ضصثقفغعهخحجد","شسيبلاتنمكط","ئءؤرلاىةوزظ"]
+      : ["1234567890","qwertyuiop","asdfghjkl","zxcvbnm"];
     var host = document.getElementById("kbRows"); host.innerHTML = "";
     rows.forEach(function(row){
       var r = document.createElement("div"); r.className = "kb-row";
@@ -2238,10 +2229,13 @@
       host.appendChild(r);
     });
     var r = document.createElement("div"); r.className = "kb-row";
-    [["مسافة","wide",function(){ qInput.value += " "; }],
+    [[kbLang === "ar" ? "English" : "عربي","wide",function(){
+        kbLang = kbLang === "ar" ? "en" : "ar"; buildFallbackKb();
+        var f = document.querySelector("#fallbackKb button"); if(f) f.focus(); }],
+     ["مسافة","wide",function(){ qInput.value += " "; }],
      ["حذف","wide",function(){ qInput.value = qInput.value.slice(0,-1); }],
      ["مسح الكل","wide",function(){ qInput.value = ""; }],
-     ["تم ✓","wide",function(){ hideFallbackKb(); stopEditing(true); }]
+     ["تم","wide",function(){ hideFallbackKb(); qInput.focus(); }]
     ].forEach(function(spec){
       var b = document.createElement("button"); b.type="button"; b.className = spec[1];
       b.setAttribute("data-focusable",""); b.textContent = spec[0];
@@ -2258,6 +2252,7 @@
     nativeKeyboard(false); /* no late system IME over the built-in one */
     qInput.readOnly = true;
     document.body.style.setProperty("--ime-kb-h","0px"); /* fallback overlays, no lift */
+    editingField = null; /* v0.9.1: OK must click kb buttons, not be swallowed as IME editing */
     buildFallbackKb();
     document.getElementById("fallbackKb").classList.add("open");
     try{ if(window.XconnNative && XconnNative.setEditing) XconnNative.setEditing(false); }catch(e){}
@@ -2285,6 +2280,7 @@
     else stopEditing(true);            /* Done: hide + readonly, focus stays */
   }
   document.addEventListener("click", function(e){
+    if(e.target === qInput && e.target.readOnly){ openSearch(); return; }
     if(isFormField(e.target) && e.target.readOnly) startEditing(e.target);
   });
   window.__xconnStopEditing = function(){ if(editingField){ stopEditing(true); return true; } return false; };
@@ -2823,7 +2819,7 @@
   var updInfo=null, updAutoChecked=false;
   function updCurrent(){
     try{ if(window.XconnNative && XconnNative.appVersion) return XconnNative.appVersion(); }catch(e){}
-    return "0.9.0-prototype";
+    return "0.9.1-prototype";
   }
   function showUpd(open){
     updPanel.hidden=!open;

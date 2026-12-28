@@ -27,6 +27,14 @@
 
 
 
+### v0.9.1 — كيبورد مصمم داخل التطبيق
+
+بطلب حسن مثل نور القرآن: كيبورد البحث المصمم داخل التطبيق صار الأساسي، بدون Gboard/كيبورد نظام للبحث (يبقى لحقول الاشتراك). تبديل عربي/English، أرقام، مسافة، حذف، مسح الكل، وتم، ونتائج مباشرة أثناء الكتابة، والرجوع يقفل الكيبورد أولًا. إصلاح استجابة أزرار الكيبورد لـOK.
+
+### v0.9.1 — designed in-app keyboard
+
+At Hassan's request, like Noor Al-Qur'an: the designed in-app keyboard is now the primary search keyboard, no Gboard/system IME for search (system keyboard remains for subscription fields). Arabic/English switch, digits, space, delete, clear all, Done, live results while typing, Back closes keyboard first. Fixed keyboard buttons not responding to OK.
+
 ### v0.9.0 — نتائج مباشرة لفريقك المفضل
 
 بطلب حسن: بطاقات الفرق المفضلة ولوحة «مباريات اليوم» تعرض النتيجة الحالية والدقيقة وحالة المباراة أثناء اللعب (مباشر · الدقيقة · النتيجة)، وتتحدّث تلقائيًا كل دقيقة أثناء المباراة من مصدر المباريات، مع بقاء القناة الناقلة من اشتراك IPTV وكل مزايا v0.8.7 كما هي.
